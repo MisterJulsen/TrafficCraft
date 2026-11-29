@@ -1,189 +1,329 @@
-name: Publish to Mod Platforms
+name: Publish Release
 
 on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
 jobs:
   prepare:
-    if: ${{ !contains(github.event.release.body, '[skip-mod-publish]') }}
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: read
+      actions: read
     outputs:
-      loaders: ${{ steps.collect.outputs.loaders }}
-      release_title: ${{ steps.collect.outputs.release_title }}
+      run_id: ${{ steps.source.outputs.run_id }}
+      loaders: ${{ steps.plan.outputs.loaders }}
+      curseforge: ${{ steps.plan.outputs.curseforge }}
+      modrinth: ${{ steps.plan.outputs.modrinth }}
+      maven: ${{ steps.plan.outputs.maven }}
+      mc_version: ${{ steps.plan.outputs.mc_version }}
+      mc_versions: ${{ steps.plan.outputs.mc_versions }}
+      java_version: ${{ steps.plan.outputs.java_version }}
+      release_channel: ${{ steps.plan.outputs.release_channel }}
+      environment: ${{ steps.plan.outputs.environment }}
+      dependencies: ${{ steps.plan.outputs.dependencies }}
 
     steps:
-      - name: Checkout correct branch
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.release.target_commitish }}
-          fetch-depth: 0
-
-      - name: Download release assets
-        uses: robinraju/release-downloader@v1
-        with:
-          tag: ${{ github.event.release.tag_name }}
-          fileName: "*"
-          out-file-path: artifacts
-
-      - name: Parse metadata.json
-        id: collect
+      - name: Locate the build run
+        id: source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BODY: ${{ github.event.release.body }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          META="artifacts/metadata.json"
-          
-          MOD_ID=$(jq -r '.mod_id' "$META")
-          MOD_NAME=$(jq -r '.display_name' "$META")
-          MC_VERSION=$(jq -r '.minecraft_version' "$META")
-          MOD_VERSION=$(jq -r '.mod_version' "$META")
-          FULL_VERSION=$(jq -r '.full_version' "$META")
-          RELEASE_CHANNEL=$(jq -r '.release_channel' "$META")
+          RUN_ID=$(printf '%s' "$BODY" | grep -oP '(?<=<!--mbt-run:)\d+(?=-->)' | head -n1 || true)
 
-          PLATFORM_STRING=$(jq -r '
-            if has("artifacts") and (.artifacts | length > 0) then
-              "[" + (.artifacts | keys | map(ascii_upcase) | join("/")) + "]"
-            else
-              "[]"
-            end
-          ' "$META")
+          if [ -z "$RUN_ID" ]; then
+            echo "No run marker in the release body, searching for the artifact instead."
+            RUN_ID=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" \
+              --jq "[.artifacts[] | select(.name == \"internal-${TAG}\")][0].workflow_run.id")
+          fi
 
-          TITLE_FORMAT=$(jq -r '.mod_release_title_format' .mod-build-config.json)
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "::error::No build data found for ${TAG}. Was the draft created by the Create Release workflow?"
+            exit 1
+          fi
 
-          RELEASE_TITLE=$TITLE_FORMAT
-          RELEASE_TITLE=${RELEASE_TITLE//\{MOD_ID\}/$MOD_ID}
-          RELEASE_TITLE=${RELEASE_TITLE//\{MOD_NAME\}/$MOD_NAME}
-          RELEASE_TITLE=${RELEASE_TITLE//\{MOD_VERSION\}/$MOD_VERSION}
-          RELEASE_TITLE=${RELEASE_TITLE//\{FULL_VERSION\}/$FULL_VERSION}
-          RELEASE_TITLE=${RELEASE_TITLE//\{MC_VERSION\}/$MC_VERSION}
-          RELEASE_TITLE=${RELEASE_TITLE//\{RELEASE_CHANNEL\}/$RELEASE_CHANNEL}
-          RELEASE_TITLE=${RELEASE_TITLE//\{PLATFORMS\}/$PLATFORM_STRING}
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
 
-          echo "MOD_ID=$MOD_ID" >> $GITHUB_ENV
-          echo "MOD_NAME=$MOD_NAME" >> $GITHUB_ENV
-          echo "MC_VERSION=$MC_VERSION" >> $GITHUB_ENV
-          echo "MOD_VERSION=$MOD_VERSION" >> $GITHUB_ENV
-          echo "FULL_VERSION=$FULL_VERSION" >> $GITHUB_ENV
-          echo "RELEASE_CHANNEL=$RELEASE_CHANNEL" >> $GITHUB_ENV
-          echo "PLATFORMS=$PLATFORM_STRING" >> $GITHUB_ENV
-          echo "RELEASE_TITLE=$RELEASE_TITLE" >> $GITHUB_ENV
-
-          echo "release_title=$RELEASE_TITLE" >> $GITHUB_OUTPUT
-          
-          # Loader-Liste erzeugen
-          LOADERS=$(jq -r '.artifacts[].platform' "$META" | sort -u)
-          LOADERS_JSON=$(printf '%s\n' $LOADERS | jq -R . | jq -s -c .)
-          echo "loaders=$LOADERS_JSON" >> $GITHUB_OUTPUT
-
-          # Für jeden Loader eine Datei files_<loader>.txt erzeugen
-          for L in $LOADERS; do
-            # Haupt-JAR aus metadata.json + .jar anhängen
-            jq -r --arg L "$L" '.artifacts[] | select(.platform==$L) | .filename' "$META" \
-              | sed 's|$|.jar|' \
-              | sed 's|^|artifacts/|' > "files_${L}.txt"
-
-            # sources.jar hinzufügen
-            for f in artifacts/*${L}*sources.jar; do
-              [ -f "$f" ] && echo "$f" >> "files_${L}.txt"
-            done
-
-            # javadoc.jar hinzufügen
-            for f in artifacts/*${L}*javadoc.jar; do
-              [ -f "$f" ] && echo "$f" >> "files_${L}.txt"
-            done
-          done
-
-      - name: Upload loader data
-        uses: actions/upload-artifact@v4
+      - name: Download build data
+        uses: actions/download-artifact@v5
         with:
-          name: loader-data
-          path: |
-            files_*.txt
+          name: internal-${{ github.event.release.tag_name }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: internal/
 
-      - name: Print release summary
+      - name: Read release plan
+        id: plan
+        env:
+          BODY: ${{ github.event.release.body }}
         run: |
-          echo "======================================="
-          echo "           RELEASE SUMMARY"
-          echo "======================================="
-          echo ""
-          echo "Minecraft:        $MC_VERSION"
-          echo "Mod Version:      $MOD_VERSION"
-          echo "Full Version:     $FULL_VERSION"
-          echo "Release Type:     $RELEASE_TYPE"
-          echo "Title:            $RELEASE_TITLE"
-          echo ""
-          echo "Loaders:"
-          printf '%s\n' $LOADERS
-          echo ""
-          echo "Artifacts:"
-          for f in files_*.txt; do
-            echo "== ${f#files_}"
-            cat "$f"
-          done
-          echo "======================================="
+          META=internal/metadata.json
+          PLAN=internal/release_plan.json
 
-  publish:
+          printf '%s' "$BODY" | sed 's/<!--mbt-run:[0-9]*-->//' > release-notes.md
+
+          {
+            echo "loaders=$(jq -c '.loaders' "$META")"
+            echo "mc_version=$(jq -r '.minecraft_label // .minecraft_version' "$META")"
+            echo "mc_versions<<EOF"
+            jq -r '(.minecraft_versions // [.minecraft_version])[]' "$META"
+            echo "EOF"
+            echo "java_version=$(jq -r '.java_version' "$META")"
+            echo "release_channel=$(jq -r '.release_channel' "$META")"
+            echo "environment=$(jq -r '.environment // "both"' "$META")"
+            echo "curseforge=$(jq -r '.curseforge' "$PLAN")"
+            echo "modrinth=$(jq -r '.modrinth' "$PLAN")"
+            echo "maven=$(jq -r '.maven' "$PLAN")"
+            echo "dependencies<<EOF"
+            jq -r '.dependency_entries[]?' "$META"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload release notes
+        uses: actions/upload-artifact@v5
+        with:
+          name: release-data
+          path: release-notes.md
+          retention-days: 1
+
+      - name: Summary
+        run: |
+          {
+            echo "### ${{ github.event.release.name }}"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Loaders | $(jq -r '(.supported_loaders // .loaders) | join(", ")' internal/metadata.json) |"
+            echo "| Variant | $(jq -r '.variant // "" | if . == "" then "-" else . end' internal/metadata.json) |"
+            echo "| Minecraft | ${{ steps.plan.outputs.mc_version }} (Java ${{ steps.plan.outputs.java_version }}) |"
+            echo "| Channel | ${{ steps.plan.outputs.release_channel }} |"
+            echo "| Environment | ${{ steps.plan.outputs.environment }} |"
+            echo "| CurseForge | ${{ steps.plan.outputs.curseforge }} |"
+            echo "| Modrinth | ${{ steps.plan.outputs.modrinth }} |"
+            echo "| Maven | ${{ steps.plan.outputs.maven }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish-platforms:
     needs: prepare
+    if: needs.prepare.outputs.curseforge == 'true' || needs.prepare.outputs.modrinth == 'true'
     runs-on: ubuntu-latest
-
-    env:
-      RELEASE_TITLE: ${{ needs.prepare.outputs.release_title }}
+    permissions:
+      contents: read
+      actions: read
 
     strategy:
+      fail-fast: false
       matrix:
         loader: ${{ fromJson(needs.prepare.outputs.loaders) }}
 
     steps:
-      - name: Checkout correct branch
-        uses: actions/checkout@v4
+      - name: Download release notes
+        uses: actions/download-artifact@v5
         with:
-          ref: ${{ github.event.release.target_commitish }}
-          fetch-depth: 0
+          name: release-data
 
-      - name: Download release assets
-        uses: robinraju/release-downloader@v1
+      - name: Download build data
+        uses: actions/download-artifact@v5
         with:
-          tag: ${{ github.event.release.tag_name }}
-          fileName: "*"
-          out-file-path: artifacts
+          name: internal-${{ github.event.release.tag_name }}
+          run-id: ${{ needs.prepare.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: internal/
 
-      - name: Download loader data
-        uses: actions/download-artifact@v4
-        with:
-          name: loader-data
-
-      - name: Load files for loader
+      - name: Resolve loader files
+        id: loader
+        env:
+          LOADER: ${{ matrix.loader }}
         run: |
-          LOADER="${{ matrix.loader }}"
-          echo "LOADER=$LOADER" >> $GITHUB_ENV
-          FILELIST=$(cat "files_${LOADER}.txt")
-          echo "files<<EOF" >> $GITHUB_ENV
-          echo "$FILELIST" >> $GITHUB_ENV
-          echo "EOF" >> $GITHUB_ENV
+          META=internal/metadata.json
+          ASSETS=internal/assets
 
-      - name: Create release title
-        run: |
-          MOD_RELEASE_TITLE=$RELEASE_TITLE
-          MOD_RELEASE_TITLE=${MOD_RELEASE_TITLE//\{LOADER\}/$LOADER}
-          echo "MOD_RELEASE_TITLE=$MOD_RELEASE_TITLE" >> $GITHUB_ENV
+          get() { jq -r --arg l "$LOADER" ".artifacts[\$l].$1" "$META"; }
 
-          echo "Generated Release Title:"
-          echo "$MOD_RELEASE_TITLE"
-          echo "Loader: $LOADER"
+          FILES=()
+          for KIND in main_jar sources_jar javadoc_jar; do
+            FILE=$(get "$KIND")
+            [ -n "$FILE" ] && [ "$FILE" != "null" ] || continue
+            if [ -f "${ASSETS}/${FILE}" ]; then
+              FILES+=("${ASSETS}/${FILE}")
+            else
+              echo "::warning::Build asset not found for ${LOADER}: ${FILE}"
+            fi
+          done
+
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "::error::No jars for ${LOADER} in the build data of this release."
+            find internal -maxdepth 2 -type f | head -40
+            exit 1
+          fi
+
+          echo "Publishing:"
+          printf '  %s\n' "${FILES[@]}"
+
+          {
+            echo "name=$(get 'platform_title')"
+            echo "version=$(get 'platform_version')"
+            # A jar can run on more than one loader, e.g. forge + neoforge.
+            echo "loaders<<EOF"
+            jq -r --arg l "$LOADER" '(.artifacts[$l].loaders // [$l])[]' "$META"
+            echo "EOF"
+            echo "files<<EOF"
+            printf '%s\n' "${FILES[@]}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Publish ${{ matrix.loader }}
         uses: Kir-Antipov/mc-publish@v3.3
         with:
-          name: ${{ env.MOD_RELEASE_TITLE }}
-          version: ${{ env.MOD_VERSION }}
-          version-type: ${{ env.RELEASE_TYPE }}
-          game-versions: ${{ env.MC_VERSION }}
-          loaders: ${{ matrix.loader }}
+          name: ${{ steps.loader.outputs.name }}
+          version: ${{ steps.loader.outputs.version }}
+          version-type: ${{ needs.prepare.outputs.release_channel }}
+          game-versions: ${{ needs.prepare.outputs.mc_versions }}
+          loaders: ${{ steps.loader.outputs.loaders }}
+          environment: ${{ needs.prepare.outputs.environment }}
+          java: ${{ needs.prepare.outputs.java_version }}
+          changelog-file: release-notes.md
+          files: ${{ steps.loader.outputs.files }}
+          dependencies: ${{ needs.prepare.outputs.dependencies }}
+          modrinth-id: ${{ needs.prepare.outputs.modrinth == 'true' && vars.MODRINTH_ID || '' }}
+          modrinth-token: ${{ needs.prepare.outputs.modrinth == 'true' && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: ${{ needs.prepare.outputs.curseforge == 'true' && vars.CURSEFORGE_ID || '' }}
+          curseforge-token: ${{ needs.prepare.outputs.curseforge == 'true' && secrets.CURSEFORGE_TOKEN || '' }}
 
-          changelog: ${{ github.event.release.body }}
-          files: ${{ env.files }}
+  publish-maven:
+    needs: prepare
+    if: needs.prepare.outputs.maven == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
 
-          modrinth-id: ${{ secrets.MODRINTH_ID }}
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+    steps:
+      - name: Download build data
+        uses: actions/download-artifact@v5
+        with:
+          name: internal-${{ github.event.release.tag_name }}
+          run-id: ${{ needs.prepare.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: internal/
 
-          curseforge-id: ${{ secrets.CF_ID }}
-          curseforge-token: ${{ secrets.CF_TOKEN }}
+      - name: Verify Maven staging directory
+        run: |
+          if [ ! -d internal/maven ]; then
+            echo "::error::internal/maven not found - was the release built with the Maven option enabled?"
+            exit 1
+          fi
+          find internal/maven -type f | head -40
+
+      - name: "[github-pages] Setup SSH deploy key"
+        if: vars.MAVEN_TARGET == 'github-pages'
+        env:
+          DEPLOY_KEY: ${{ secrets.MAVEN_GITHUB_DEPLOY_KEY }}
+          REPO: ${{ vars.MAVEN_GITHUB_REPO }}
+        run: |
+          [ -n "$DEPLOY_KEY" ] || { echo "::error::MAVEN_GITHUB_DEPLOY_KEY secret is not set"; exit 1; }
+          [ -n "$REPO" ] || { echo "::error::MAVEN_GITHUB_REPO variable is not set (e.g. MisterJulsen/mod-resources)"; exit 1; }
+          mkdir -p ~/.ssh
+          echo "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          echo "GIT_SSH_COMMAND=ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" >> "$GITHUB_ENV"
+
+      - name: "[github-pages] Commit and push"
+        if: vars.MAVEN_TARGET == 'github-pages'
+        env:
+          REPO: ${{ vars.MAVEN_GITHUB_REPO }}
+          SUBFOLDER: ${{ vars.MAVEN_GITHUB_PATH }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          git clone "git@github.com:${REPO}.git" /tmp/maven-target
+          SUBFOLDER="${SUBFOLDER:-maven}"
+          mkdir -p "/tmp/maven-target/${SUBFOLDER}"
+          rsync -a internal/maven/ "/tmp/maven-target/${SUBFOLDER}/"
+          cd /tmp/maven-target
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${SUBFOLDER}/"
+          if git diff --cached --quiet; then
+            echo "Nothing to commit - this version is already published."
+          else
+            git commit -m "maven: ${TAG}"
+            git push origin HEAD
+          fi
+
+      - name: "[http] Upload via HTTP PUT"
+        if: vars.MAVEN_TARGET == 'http'
+        env:
+          BASE_URL: ${{ vars.MAVEN_HTTP_URL }}
+          USERNAME: ${{ secrets.MAVEN_HTTP_USERNAME }}
+          PASSWORD: ${{ secrets.MAVEN_HTTP_PASSWORD }}
+        run: |
+          [ -n "$BASE_URL" ] || { echo "::error::MAVEN_HTTP_URL variable is not set"; exit 1; }
+          [ -n "$USERNAME" ] || { echo "::error::MAVEN_HTTP_USERNAME secret is not set"; exit 1; }
+          [ -n "$PASSWORD" ] || { echo "::error::MAVEN_HTTP_PASSWORD secret is not set"; exit 1; }
+          BASE_URL="${BASE_URL%/}"
+          ERRORS=0
+          while read -r FILE; do
+            RELATIVE="${FILE#internal/maven/}"
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+              -u "${USERNAME}:${PASSWORD}" \
+              -X PUT \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@${FILE}" \
+              "${BASE_URL}/${RELATIVE}")
+            if [[ "$CODE" =~ ^2 ]]; then
+              echo "ok   ${RELATIVE}"
+            else
+              echo "fail ${RELATIVE} (HTTP ${CODE})"
+              ERRORS=$((ERRORS + 1))
+            fi
+          done < <(find internal/maven -type f)
+          [ "$ERRORS" -eq 0 ] || { echo "::error::${ERRORS} file(s) failed to upload"; exit 1; }
+
+      - name: "[s3] Upload to S3-compatible storage"
+        if: vars.MAVEN_TARGET == 's3'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.MAVEN_S3_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.MAVEN_S3_SECRET_KEY }}
+          S3_ENDPOINT: ${{ vars.MAVEN_S3_ENDPOINT }}
+          S3_BUCKET: ${{ vars.MAVEN_S3_BUCKET }}
+          S3_PATH_PREFIX: ${{ vars.MAVEN_S3_PATH_PREFIX }}
+        run: |
+          [ -n "$AWS_ACCESS_KEY_ID" ]     || { echo "::error::MAVEN_S3_ACCESS_KEY secret is not set"; exit 1; }
+          [ -n "$AWS_SECRET_ACCESS_KEY" ] || { echo "::error::MAVEN_S3_SECRET_KEY secret is not set"; exit 1; }
+          [ -n "$S3_ENDPOINT" ]           || { echo "::error::MAVEN_S3_ENDPOINT variable is not set"; exit 1; }
+          [ -n "$S3_BUCKET" ]             || { echo "::error::MAVEN_S3_BUCKET variable is not set"; exit 1; }
+          PREFIX="${S3_PATH_PREFIX:+${S3_PATH_PREFIX}/}"
+          aws s3 sync internal/maven/ "s3://${S3_BUCKET}/${PREFIX}" \
+            --endpoint-url "$S3_ENDPOINT" \
+            --no-progress
+
+      - name: "[ssh] Sync via rsync"
+        if: vars.MAVEN_TARGET == 'ssh'
+        env:
+          SSH_KEY: ${{ secrets.MAVEN_SSH_KEY }}
+          SSH_HOST: ${{ vars.MAVEN_SSH_HOST }}
+          SSH_USER: ${{ vars.MAVEN_SSH_USER }}
+          SSH_PATH: ${{ vars.MAVEN_SSH_PATH }}
+        run: |
+          [ -n "$SSH_KEY" ]  || { echo "::error::MAVEN_SSH_KEY secret is not set"; exit 1; }
+          [ -n "$SSH_HOST" ] || { echo "::error::MAVEN_SSH_HOST variable is not set"; exit 1; }
+          [ -n "$SSH_USER" ] || { echo "::error::MAVEN_SSH_USER variable is not set"; exit 1; }
+          [ -n "$SSH_PATH" ] || { echo "::error::MAVEN_SSH_PATH variable is not set"; exit 1; }
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan "$SSH_HOST" >> ~/.ssh/known_hosts
+          rsync -a -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            internal/maven/ "${SSH_USER}@${SSH_HOST}:${SSH_PATH}/"
+
+      - name: Validate Maven target
+        if: vars.MAVEN_TARGET == '' || (vars.MAVEN_TARGET != 'github-pages' && vars.MAVEN_TARGET != 'http' && vars.MAVEN_TARGET != 's3' && vars.MAVEN_TARGET != 'ssh')
+        run: |
+          echo "::error::MAVEN_TARGET is not set or invalid. Use one of: github-pages, http, s3, ssh"
+          exit 1

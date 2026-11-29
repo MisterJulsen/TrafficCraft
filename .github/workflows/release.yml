@@ -3,28 +3,32 @@ name: Create Release
 on:
   workflow_dispatch:
     inputs:
-      publish_maven:
-        description: "Publish Maven (S3)"
-        required: false
+      curseforge:
+        description: "Publish to CurseForge"
         type: boolean
+        required: true
         default: true
-      trigger_mod_publish:
-        description: "Publish Mods on CurseForge/Modrinth"
-        required: false
+      modrinth:
+        description: "Publish to Modrinth"
         type: boolean
+        required: true
         default: true
-
+      maven:
+        description: "Publish to Maven"
+        type: boolean
+        required: true
+        default: true
 
 permissions:
   contents: write
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
-    strategy:
-      matrix:
-        java: [21]
+jobs:
+  release:
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
@@ -33,11 +37,32 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - name: Read build_tools.config
+        id: cfg
+        run: |
+          CONFIG=build_tools.config
+          if [ ! -f "$CONFIG" ]; then
+            echo "::error::$CONFIG not found in the repository root"
+            exit 1
+          fi
+          {
+            echo "java_versions<<EOF"
+            jq -r '(.java_versions // [17, 21])[]' "$CONFIG"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: ${{ steps.cfg.outputs.java_versions }}
+
+      - name: Register Java toolchains
+        run: |
+          mkdir -p ~/.gradle
+          INSTALLATIONS=$(env | grep -o '^JAVA_HOME_[0-9]*_[A-Z0-9]*' | sort -u | paste -sd,)
+          echo "org.gradle.java.installations.fromEnv=${INSTALLATIONS}" >> ~/.gradle/gradle.properties
+          echo "Toolchains: ${INSTALLATIONS}"
 
       - name: Cache Gradle & Loom
         uses: actions/cache@v4
@@ -47,130 +72,142 @@ jobs:
             ~/.gradle/wrapper
             **/.gradle/loom-cache
           key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle.properties', '**/libs.versions.toml') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
+          restore-keys: ${{ runner.os }}-gradle-
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-home-cache-cleanup: true
           gradle-version: wrapper
 
-      - name: Build
-        env:
-          MAVEN_ENDPOINT: ${{ secrets.MAVEN_ENDPOINT }}
-          MAVEN_ACCESS_KEY: ${{ secrets.MAVEN_ACCESS_KEY }}
-          MAVEN_SECRET_KEY: ${{ secrets.MAVEN_SECRET_KEY }}
+      - name: Build mod files
         run: |
           chmod +x gradlew
-          
-          if [ "${{ github.event.inputs.publish_maven }}" = "true" ]; then
-            echo "Publishing to Maven (S3)…"
-            ./gradlew publishS3
-          else
-            echo "Publishing locally…"
-            ./gradlew publishLocal
-          fi
+          ./gradlew buildRelease -PbuildProfile=platform
+
       - name: Read metadata
+        id: meta
         run: |
-          MOD_ID=$(jq -r '.mod_id' metadata.json)
-          MOD_NAME=$(jq -r '.display_name' metadata.json)
-          MC_VERSION=$(jq -r '.minecraft_version' metadata.json)
-          MOD_VERSION=$(jq -r '.mod_version' metadata.json)
-          FULL_VERSION=$(jq -r '.full_version' metadata.json)
-          RELEASE_CHANNEL=$(jq -r '.release_channel' metadata.json)
-          
-          PLATFORM_STRING=$(jq -r '
-            if has("artifacts") and (.artifacts | length > 0) then
-              "[" + (.artifacts | keys | map(ascii_upcase) | join("/")) + "]"
-            else
-              "[]"
-            end
-          ' metadata.json)
-          
-          TITLE_FORMAT=$(jq -r '.github_release_title_format' .mod-build-config.json)
-          
-          RELEASE_TITLE=$TITLE_FORMAT
-          RELEASE_TITLE=${RELEASE_TITLE//\{MOD_ID\}/$MOD_ID}
-          RELEASE_TITLE=${RELEASE_TITLE//\{MOD_NAME\}/$MOD_NAME}
-          RELEASE_TITLE=${RELEASE_TITLE//\{MOD_VERSION\}/$MOD_VERSION}
-          RELEASE_TITLE=${RELEASE_TITLE//\{FULL_VERSION\}/$FULL_VERSION}
-          RELEASE_TITLE=${RELEASE_TITLE//\{MC_VERSION\}/$MC_VERSION}
-          RELEASE_TITLE=${RELEASE_TITLE//\{RELEASE_CHANNEL\}/$RELEASE_CHANNEL}
-          RELEASE_TITLE=${RELEASE_TITLE//\{PLATFORMS\}/$PLATFORM_STRING}
-          
-          echo "MOD_ID=$MOD_ID" >> $GITHUB_ENV
-          echo "MOD_NAME=$MOD_NAME" >> $GITHUB_ENV
-          echo "MC_VERSION=$MC_VERSION" >> $GITHUB_ENV
-          echo "MOD_VERSION=$MOD_VERSION" >> $GITHUB_ENV
-          echo "FULL_VERSION=$FULL_VERSION" >> $GITHUB_ENV
-          echo "RELEASE_CHANNEL=$RELEASE_CHANNEL" >> $GITHUB_ENV
-          echo "PLATFORMS=$PLATFORM_STRING" >> $GITHUB_ENV
-          echo "RELEASE_TITLE=$RELEASE_TITLE" >> $GITHUB_ENV
+          get() { jq -r "$1" metadata.json; }
+          {
+            echo "tag=$(get '.git_tag')"
+            echo "title=$(get '.release_title')"
+            echo "full_version=$(get '.full_version')"
+            echo "prerelease=$(get '.is_prerelease')"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Generate changelog
+      - name: Check tag is free
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y jq
-          curl -fsSL \
-            https://files.mrjulsen.net/scripts/java/generate_changelog.sh \
-            -o generate_changelog.sh
-          chmod +x generate_changelog.sh
-          ./generate_changelog.sh "${{ env.FULL_VERSION }}" "${{ env.MOD_NAME }}"
+          STATE=$(gh release view "$TAG" --json isDraft -q '.isDraft' 2>/dev/null || true)
+          if [ "$STATE" = "false" ]; then
+            echo "::error::Release $TAG is already published. Raise mod_version in gradle.properties."
+            exit 1
+          fi
+          if [ "$STATE" = "true" ]; then
+            echo "Removing the previous draft of $TAG so its assets do not pile up."
+            gh release delete "$TAG" --yes
+          fi
 
-      - name: Collect release files
-        id: collect
+      - name: Collect release assets
         run: |
-          FILES=""
-          for MAIN in $(jq -r '.artifacts[].filename' metadata.json); do
-            echo "Processing $MAIN"
-            MAIN_PATH=$(find . -type f -name "${MAIN}.jar" | head -n 1)
-            if [ -z "$MAIN_PATH" ]; then
-              echo "ERROR: Could not find artifact: $MAIN"
-              exit 1
+          mkdir -p release-assets
+          MISSING=0
+
+          copy() {
+            NAME="$1"
+            KIND="$2"
+            [ -n "$NAME" ] && [ "$NAME" != "null" ] || { echo "::warning::No $KIND jar configured for $3"; return; }
+            FOUND=$(find . -type f -name "$NAME" ! -path "*/.gradle/*" ! -path "./release-assets/*" | head -n1)
+            if [ -z "$FOUND" ]; then
+              if [ "$KIND" = "main" ]; then
+                echo "::error::Missing $KIND jar: $NAME"
+                MISSING=1
+              else
+                echo "::warning::Missing $KIND jar: $NAME"
+              fi
+              return
             fi
-            DIR=$(dirname "$MAIN_PATH")
-            FILES="$FILES $MAIN_PATH"
-            for f in "$DIR"/*sources.jar; do
-              [ -e "$f" ] && FILES="$FILES $f"
-            done
-            for f in "$DIR"/*javadoc.jar; do
-              [ -e "$f" ] && FILES="$FILES $f"
-            done
-          done
-          echo "FILES<<EOF" >> $GITHUB_ENV
-          for f in $FILES; do
-            echo "$f" >> $GITHUB_ENV
-          done
-          echo "EOF" >> $GITHUB_ENV
+            cp "$FOUND" release-assets/
+            echo "  $KIND: $NAME"
+          }
 
-      - name: Load changelog
-        id: changelog
+          for LOADER in $(jq -r '.artifacts | keys[]' metadata.json); do
+            echo "$LOADER"
+            copy "$(jq -r --arg l "$LOADER" '.artifacts[$l].main_jar' metadata.json)" main "$LOADER"
+            copy "$(jq -r --arg l "$LOADER" '.artifacts[$l].sources_jar' metadata.json)" sources "$LOADER"
+            copy "$(jq -r --arg l "$LOADER" '.artifacts[$l].javadoc_jar' metadata.json)" javadoc "$LOADER"
+          done
+
+          [ "$MISSING" -eq 0 ] || exit 1
+          ls -1 release-assets
+
+      - name: Stage Maven artifacts
+        if: ${{ inputs.maven }}
+        run: ./gradlew publishLocal -PbuildProfile=maven
+
+      - name: Prepare internal artifact
+        id: internal
         run: |
-          CONTENT=$(cat CHANGELOG.md)
-          echo "content<<EOF" >> $GITHUB_OUTPUT
-          echo "$CONTENT" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
-      - name: Upload Release Artifacts
-        uses: actions/upload-artifact@v4
+          mkdir -p internal-staging/assets
+          cp metadata.json internal-staging/metadata.json
+          rsync -a release-assets/ internal-staging/assets/
+
+          jq -n \
+            --argjson curseforge ${{ inputs.curseforge }} \
+            --argjson modrinth ${{ inputs.modrinth }} \
+            --argjson maven ${{ inputs.maven }} \
+            '{curseforge: $curseforge, modrinth: $modrinth, maven: $maven}' \
+            > internal-staging/release_plan.json
+
+          if [ "${{ inputs.maven }}" = "true" ]; then
+            mkdir -p internal-staging/maven
+            rsync -a "$(jq -r '.maven_local_path' metadata.json)/" internal-staging/maven/
+          fi
+
+          cat internal-staging/release_plan.json
+
+      - name: Upload internal artifact
+        uses: actions/upload-artifact@v5
         with:
-          name: release-${{ env.FULL_VERSION }}
-          path: |
-            ${{ env.FILES }}
-            metadata.json
-            CHANGELOG.md
-      - name: Create GitHub Release Draft
+          name: internal-${{ steps.meta.outputs.tag }}
+          path: internal-staging/
+          retention-days: 30
+
+      - name: Compose release notes
+        run: |
+          cp CHANGELOG.md release-notes.md
+          printf '\n<!--mbt-run:%s-->\n' "$GITHUB_RUN_ID" >> release-notes.md
+
+      - name: Create draft release
         uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.FULL_VERSION }}
-          name: ${{ env.RELEASE_TITLE }}
-          target_commitish: ${{ github.ref_name }}
-          draft: true
-          prerelease: ${{ env.RELEASE_CHANNEL != 'release' }}
-          body: |
-            ${{ github.event.inputs.trigger_mod_publish == 'false' && '[skip-mod-publish]' || '' }}
-            ${{ steps.changelog.outputs.content }}
-          files: |
-            ${{ env.FILES }}
-            metadata.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.title }}
+          target_commitish: ${{ github.sha }}
+          draft: true
+          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+          body_path: release-notes.md
+          files: release-assets/*
+
+      - name: Summary
+        run: |
+          {
+            echo "### ${{ steps.meta.outputs.title }}"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Tag | \`${{ steps.meta.outputs.tag }}\` |"
+            echo "| Version | \`${{ steps.meta.outputs.full_version }}\` |"
+            echo "| Loaders | $(jq -r '.loaders | join(", ")' metadata.json) |"
+            echo "| Java | $(jq -r '.java_version' metadata.json) |"
+            echo "| CurseForge | ${{ inputs.curseforge }} |"
+            echo "| Modrinth | ${{ inputs.modrinth }} |"
+            echo "| Maven | ${{ inputs.maven }} |"
+            echo ""
+            echo "Review the draft, then publish it to start the upload."
+          } >> "$GITHUB_STEP_SUMMARY"
