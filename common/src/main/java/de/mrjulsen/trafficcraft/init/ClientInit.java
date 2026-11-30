@@ -11,8 +11,8 @@ import de.mrjulsen.mcdragonlib.util.DLUtils;
 import de.mrjulsen.trafficcraft.block.data.TrafficLightModel;
 import de.mrjulsen.trafficcraft.client.ber.*;
 import de.mrjulsen.trafficcraft.client.models.TestModel;
-import de.mrjulsen.trafficcraft.data.v2.client.ClientRegistries;
-import de.mrjulsen.trafficcraft.data.v2.client.TextureCache;
+import de.mrjulsen.trafficcraft.data.texture.client.ClientRegistries;
+import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.blaze3d.platform.NativeImage;

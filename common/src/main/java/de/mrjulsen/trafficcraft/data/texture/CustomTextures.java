@@ -1,4 +1,4 @@
-package de.mrjulsen.trafficcraft.data.v2;
+package de.mrjulsen.trafficcraft.data.texture;
 
 import de.mrjulsen.trafficcraft.TrafficCraft;
 import net.minecraft.nbt.CompoundTag;

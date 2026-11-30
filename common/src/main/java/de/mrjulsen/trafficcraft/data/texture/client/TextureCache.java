@@ -1,16 +1,16 @@
-package de.mrjulsen.trafficcraft.data.v2.client;
+package de.mrjulsen.trafficcraft.data.texture.client;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.mojang.blaze3d.platform.NativeImage;
-import de.mrjulsen.trafficcraft.data.v2.client.spec.ITextureSpec;
+import de.mrjulsen.trafficcraft.data.texture.client.spec.ITextureSpec;
 import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.registry.ReloadListenerRegistry;
 import de.mrjulsen.trafficcraft.TrafficCraft;
-import de.mrjulsen.trafficcraft.data.v2.TextureDefinition;
-import de.mrjulsen.trafficcraft.data.v2.TextureId;
-import de.mrjulsen.trafficcraft.data.v2.TextureNetwork;
-import de.mrjulsen.trafficcraft.data.v2.TextureType;
+import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
+import de.mrjulsen.trafficcraft.data.texture.TextureId;
+import de.mrjulsen.trafficcraft.data.texture.TextureNetwork;
+import de.mrjulsen.trafficcraft.data.texture.TextureType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;

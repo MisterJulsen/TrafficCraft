@@ -3,7 +3,7 @@ package de.mrjulsen.trafficcraft.client.tooltip;
 import de.mrjulsen.trafficcraft.data.AgingManager;
 import de.mrjulsen.trafficcraft.data.IAgeable;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
-import de.mrjulsen.trafficcraft.data.v2.client.TextureCache;
+import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 

@@ -1,4 +1,4 @@
-package de.mrjulsen.trafficcraft.data.v2;
+package de.mrjulsen.trafficcraft.data.texture;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;

@@ -1,9 +1,9 @@
-package de.mrjulsen.trafficcraft.data.v2.client;
+package de.mrjulsen.trafficcraft.data.texture.client;
 
 import de.mrjulsen.trafficcraft.TrafficCraft;
-import de.mrjulsen.trafficcraft.data.v2.client.decoder.ArgbDecoder;
-import de.mrjulsen.trafficcraft.data.v2.client.decoder.MaskDecoder;
-import de.mrjulsen.trafficcraft.data.v2.client.decoder.TextureDecoder;
+import de.mrjulsen.trafficcraft.data.texture.client.decoder.ArgbDecoder;
+import de.mrjulsen.trafficcraft.data.texture.client.decoder.MaskDecoder;
+import de.mrjulsen.trafficcraft.data.texture.client.decoder.TextureDecoder;
 import net.minecraft.resources.ResourceLocation;
 
 public final class ClientRegistries {

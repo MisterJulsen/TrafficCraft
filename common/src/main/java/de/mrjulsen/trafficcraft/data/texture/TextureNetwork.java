@@ -1,4 +1,4 @@
-package de.mrjulsen.trafficcraft.data.v2;
+package de.mrjulsen.trafficcraft.data.texture;
 
 import de.mrjulsen.mcdragonlib.data.DLStatus;
 import de.mrjulsen.mcdragonlib.network.NetworkDirection;

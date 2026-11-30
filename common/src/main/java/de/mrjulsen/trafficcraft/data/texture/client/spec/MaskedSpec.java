@@ -1,8 +1,8 @@
-package de.mrjulsen.trafficcraft.data.v2.client.spec;
+package de.mrjulsen.trafficcraft.data.texture.client.spec;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import de.mrjulsen.trafficcraft.data.v2.TextureDefinition;
-import de.mrjulsen.trafficcraft.data.v2.TextureId;
+import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
+import de.mrjulsen.trafficcraft.data.texture.TextureId;
 
 import java.io.IOException;
 import java.util.HashSet;

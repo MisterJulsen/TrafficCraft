@@ -1,6 +1,6 @@
 package de.mrjulsen.trafficcraft.data;
 
-import de.mrjulsen.trafficcraft.data.v2.TextureId;
+import de.mrjulsen.trafficcraft.data.texture.TextureId;
 import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;

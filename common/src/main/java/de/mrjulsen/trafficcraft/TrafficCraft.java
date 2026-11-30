@@ -7,8 +7,8 @@ import com.mojang.logging.LogUtils;
 
 import de.mrjulsen.trafficcraft.client.screen.menu.ModMenuTypes;
 import de.mrjulsen.trafficcraft.data.AgingManager;
-import de.mrjulsen.trafficcraft.data.v2.Registries;
-import de.mrjulsen.trafficcraft.data.v2.TextureNetwork;
+import de.mrjulsen.trafficcraft.data.texture.Registries;
+import de.mrjulsen.trafficcraft.data.texture.TextureNetwork;
 import de.mrjulsen.trafficcraft.init.ClientInitWrapper;
 import de.mrjulsen.trafficcraft.init.ServerInit;
 import de.mrjulsen.trafficcraft.world.ModWorldGen;

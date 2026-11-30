@@ -1,7 +1,7 @@
-package de.mrjulsen.trafficcraft.data.v2.client.decoder;
+package de.mrjulsen.trafficcraft.data.texture.client.decoder;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import de.mrjulsen.trafficcraft.data.v2.TextureDefinition;
+import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 

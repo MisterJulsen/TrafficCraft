@@ -1,12 +1,12 @@
-package de.mrjulsen.trafficcraft.data.v2.client;
+package de.mrjulsen.trafficcraft.data.texture.client;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import de.mrjulsen.trafficcraft.TrafficCraft;
-import de.mrjulsen.trafficcraft.data.v2.TextureDefinition;
-import de.mrjulsen.trafficcraft.data.v2.TextureId;
-import de.mrjulsen.trafficcraft.data.v2.TextureType;
+import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
+import de.mrjulsen.trafficcraft.data.texture.TextureId;
+import de.mrjulsen.trafficcraft.data.texture.TextureType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;

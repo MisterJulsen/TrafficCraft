@@ -1,4 +1,4 @@
-package de.mrjulsen.trafficcraft.data.v2.client.decoder;
+package de.mrjulsen.trafficcraft.data.texture.client.decoder;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
