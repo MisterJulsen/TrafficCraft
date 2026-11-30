@@ -34,6 +34,9 @@ public class CreativePatternCataloguePacket extends NetworkPacketData {
     }
 
     public static void handle(CreativePatternCataloguePacket packet, NetworkPacketContext context) {
+        if (packet.data == null) {
+            return;
+        }
         ServerPlayer sender = (ServerPlayer)context.getPlayer();
         if (sender.getMainHandItem().getItem() instanceof CreativePatternCatalogueItem) {
             CreativePatternCatalogueItem.setCustomImage(sender.getMainHandItem(), packet.data);

@@ -67,24 +67,29 @@ public class TrafficSignPatternPacket {
         }
     }
     
-    public static Response handle(Request packet, NetworkPacketContext context) {        
-        ServerPlayer sender = (ServerPlayer)context.getPlayer();
-        if (sender.containerMenu instanceof TrafficSignWorkbenchMenu menu) {
-            final ItemStack stack = menu.patternSlot.getItem();
-            if (!(stack.getItem() instanceof PatternCatalogueItem))
-                return new Response();
-
-            if (packet.index >= 0) {
-                PatternCatalogueItem.replacePattern(stack, packet.reference, packet.index);
-            } else {
-                PatternCatalogueItem.setPattern(stack, packet.reference);
-            }
-            menu.patternSlot.set(stack);
-            menu.patternSlot.setChanged();
-            menu.broadcastChanges();
-
-            DLUtils.giveAdvancement(sender, TrafficCraft.MOD_ID, "create_traffic_sign_pattern", "requirement");
+    public static Response handle(Request packet, NetworkPacketContext context) {
+        if (packet.reference == null) {
+            return new Response(DLStatus.CANCEL);
         }
-        return new Response();
+        return context.queueResult(() -> {
+            ServerPlayer sender = (ServerPlayer)context.getPlayer();
+            if (sender.containerMenu instanceof TrafficSignWorkbenchMenu menu) {
+                final ItemStack stack = menu.patternSlot.getItem();
+                if (!(stack.getItem() instanceof PatternCatalogueItem))
+                    return new Response();
+
+                if (packet.index >= 0) {
+                    PatternCatalogueItem.replacePattern(stack, packet.reference, packet.index);
+                } else {
+                    PatternCatalogueItem.setPattern(stack, packet.reference);
+                }
+                menu.patternSlot.set(stack);
+                menu.patternSlot.setChanged();
+                menu.broadcastChanges();
+
+                DLUtils.giveAdvancement(sender, TrafficCraft.MOD_ID, "create_traffic_sign_pattern", "requirement");
+            }
+            return new Response();
+        });
     }
 }

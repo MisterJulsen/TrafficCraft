@@ -1,7 +1,9 @@
 package de.mrjulsen.trafficcraft.client.screen.workbench;
 
+import java.io.IOException;
 import java.util.List;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import de.mrjulsen.mcdragonlib.DragonLib;
 import de.mrjulsen.mcdragonlib.client.gui.events.DLGuiStandardEvents;
 import de.mrjulsen.mcdragonlib.client.gui.widgets.base.DLGuiComponent;
@@ -25,10 +27,11 @@ import de.mrjulsen.trafficcraft.client.ModGuiIcons;
 import de.mrjulsen.trafficcraft.client.screen.TrafficSignWorkbenchWindow;
 import de.mrjulsen.trafficcraft.client.widgets.trafficlight.OptionsPanel;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
-import de.mrjulsen.trafficcraft.data.textures.LocalTextureCache;
-import de.mrjulsen.trafficcraft.data.textures.TextureHandle;
-import de.mrjulsen.trafficcraft.data.textures.data.TrafficSignData;
-import de.mrjulsen.trafficcraft.data.textures.decoder.context.IDecoderContext;
+import de.mrjulsen.trafficcraft.data.v2.Registries;
+import de.mrjulsen.trafficcraft.data.v2.TextureDefinition;
+import de.mrjulsen.trafficcraft.data.v2.client.TextureCache;
+import de.mrjulsen.trafficcraft.data.v2.client.decoder.TextureDecoder;
+import de.mrjulsen.trafficcraft.data.v2.client.spec.DefinedSpec;
 import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
 import de.mrjulsen.trafficcraft.network.packets.cts.PatternCatalogueDeletePacket;
 import de.mrjulsen.trafficcraft.network.packets.cts.PatternCatalogueIndexPacketGui;
@@ -49,8 +52,10 @@ public class MainScreen extends DLGuiComponent {
     
     private final TrafficSignWorkbenchWindow win;
 
-    private NamedTextureKey preview;
-    private final LocalTextureCache textureCache = new LocalTextureCache();
+    // Updated by network responses, which do not run on the render thread.
+    private volatile NamedTextureKey preview;
+    private final TextureCache.Scope textures = new TextureCache.Scope();
+    private boolean closed;
 
     public MainScreen(TrafficSignWorkbenchWindow win) {
         super(0, 0, win.width(), win.height());
@@ -69,6 +74,7 @@ public class MainScreen extends DLGuiComponent {
         btnNew.icon.set(ModGuiIcons.ADD.getAsSprite(16, 16));
         btnNew.tooltip.set(new DLTooltip(List.of(tooltipDefaultNew), 200));
         btnNew.addEventListener(DLGuiStandardEvents.ClickEvent.class, (s, e) -> {
+            closeTextures();
             win.clearComponents();
             win.addComponent(new PatternSelectionScreen(win));
             return false;
@@ -80,13 +86,7 @@ public class MainScreen extends DLGuiComponent {
         btnEdit.icon.set(ModGuiIcons.EDIT.getAsSprite(16, 16));
         btnEdit.tooltip.set(new DLTooltip(List.of(tooltipDefaultEdit), 200));
         btnEdit.addEventListener(DLGuiStandardEvents.ClickEvent.class, (s, e) -> {
-            getPreviewTexture().getTexture();
-            if (preview == null) {
-                return false;
-            }
-            win.clearComponents();
-            TrafficSignShape shape = TrafficSignShape.MISC;//(getPreviewTexture().getData() instanceof TrafficSignData data) ? data.shape() : TrafficSignShape.MISC;
-            win.addComponent(new EditorScreen(win, shape, getPreviewTexture().getTexture(), preview.name(), PatternCatalogueItem.getSelectedIndex(win.getMenu().patternSlot.getItem())));
+            editPreview();
             return false;
         });
 
@@ -148,14 +148,52 @@ public class MainScreen extends DLGuiComponent {
 
     private void initPreview() {
         this.preview = PatternCatalogueItem.getSelectedPattern(win.getMenu().patternSlot.getItem());
-        //getPreviewTexture();
     }
 
-    private synchronized TextureHandle getPreviewTexture() {
-        if (preview == null) {
-            return TextureHandle.EMPTY;
+    private void editPreview() {
+        NamedTextureKey pattern = preview;
+        if (pattern == null) {
+            return;
         }
-        return textureCache.getTexture(preview.textureKey(), IDecoderContext.EMPTY, h -> this.updatePreview());
+        int index = PatternCatalogueItem.getSelectedIndex(win.getMenu().patternSlot.getItem());
+        TextureCache.INSTANCE.definition(pattern.textureKey()).thenAcceptAsync(definition -> {
+            // The screen may have been left while the definition was loading.
+            if (!closed && pattern.equals(preview)) {
+                definition.ifPresent(x -> openEditor(x, pattern.name(), index));
+            }
+        }, Minecraft.getInstance());
+    }
+
+    private void openEditor(TextureDefinition<?> definition, String name, int index) {
+        TrafficSignShape shape = definition.meta(Registries.TRAFFIC_SIGN)
+                .flatMap(Registries.TrafficSign::model)
+                .flatMap(TrafficSignShape::getShapeByModel)
+                .orElse(TrafficSignShape.MISC);
+
+        try (NativeImage image = TextureDecoder.load(definition)) {
+            if (image.getWidth() != TrafficSignShape.MAX_WIDTH || image.getHeight() != TrafficSignShape.MAX_HEIGHT) {
+                TrafficCraft.LOGGER.warn("Cannot edit textures with a size of {}x{}.", image.getWidth(), image.getHeight());
+                return;
+            }
+            EditorScreen editor = new EditorScreen(win, shape, image, name, index);
+            closeTextures();
+            win.clearComponents();
+            win.addComponent(editor);
+        } catch (IOException e) {
+            TrafficCraft.LOGGER.error("Failed to load texture for editing.", e);
+        }
+    }
+
+    /** Must be called before this component is removed, because removed components are not closed automatically. */
+    public void closeTextures() {
+        closed = true;
+        textures.close();
+    }
+
+    @Override
+    public void close() throws Exception {
+        closeTextures();
+        super.close();
     }
 
     public void updatePreview() {
@@ -164,12 +202,11 @@ public class MainScreen extends DLGuiComponent {
 
     @Override
     public void renderMainLayer(DLGuiGraphics graphics, double mouseX, double mouseY, Rectangle renderBounds) {
+        NamedTextureKey preview = this.preview;
         String label = "";
         if (preview != null) {
-            TextureHandle tex = getPreviewTexture();
-            int w = tex.getTexture().getWidth();
-            int h = tex.getTexture().getHeight();
-            GuiUtils.drawTexture(tex.getLocation(), graphics, width() / 2 - 50, 40, 100, 100, 0, 0, w, h, TextureFillMode.STRETCH, w, h);
+            TextureCache.TextureInstance texture = textures.get(new DefinedSpec(preview.textureKey()));
+            GuiUtils.drawTexture(texture.location(), graphics, width() / 2 - 50, 40, 100, 100, 0, 0, 1, 1, TextureFillMode.STRETCH, 1, 1);
         } else {
             label = emptyPattern.getString();
             GuiUtils.drawString(graphics, graphics.defaultFont(), width() / 2, 80, label, DragonLib.VANILLA_UI_FONT_COLOR, ETextAlignment.CENTER, false);

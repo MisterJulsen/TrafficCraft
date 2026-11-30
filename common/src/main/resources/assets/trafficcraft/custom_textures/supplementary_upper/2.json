@@ -1,6 +1,6 @@
 ﻿{
     "texture":  "trafficcraft:block/sign/supplementary_upper/2",
     "category":  "supplementary",
-    "model":  "trafficcraft:block/sign/supplementary_upper",
+    "model":  "trafficcraft:block/sign/small_upper",
     "type":  "trafficcraft:traffic_sign"
 }

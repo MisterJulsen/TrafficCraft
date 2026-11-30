@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 
 import de.mrjulsen.mcdragonlib.util.DLUtils;
-import de.mrjulsen.mcdragonlib.util.MapCache;
 import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.client.ClientWrapper;
 import net.minecraft.core.Direction;
@@ -85,6 +84,14 @@ public enum TrafficSignShape implements StringRepresentable {
 
 	public static Optional<TrafficSignShape> getShapeByName(String shape) {
 		return Optional.ofNullable(cachedShapes.get(shape));
+	}
+
+	public ResourceLocation getModelLocation() {
+		return new ResourceLocation(TrafficCraft.MOD_ID, String.format("block/sign/%s", shape));
+	}
+
+	public static Optional<TrafficSignShape> getShapeByModel(ResourceLocation model) {
+		return cachedShapes.values().stream().filter(x -> x.getModelLocation().equals(model)).findFirst();
 	}
 
 	public int getShapeTextureId() {

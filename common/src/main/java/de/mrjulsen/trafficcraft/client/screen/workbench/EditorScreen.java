@@ -1,17 +1,11 @@
 package de.mrjulsen.trafficcraft.client.screen.workbench;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.List;
-import java.util.UUID;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import de.mrjulsen.trafficcraft.TrafficCraft;
-import de.mrjulsen.trafficcraft.data.textures.TextureDataTypes;
-import de.mrjulsen.trafficcraft.data.textures.TextureIdentifier;
-import de.mrjulsen.trafficcraft.data.textures.data.NbtTextureData;
-import de.mrjulsen.trafficcraft.data.textures.data.TrafficSignData;
-import de.mrjulsen.trafficcraft.network.packets.cts.SaveTexturePacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
@@ -40,13 +34,16 @@ import de.mrjulsen.trafficcraft.client.screen.workbench.Canvas.EditorConfig;
 import de.mrjulsen.trafficcraft.client.widgets.trafficlight.OptionButton;
 import de.mrjulsen.trafficcraft.client.widgets.trafficlight.OptionsPanel;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
-import de.mrjulsen.trafficcraft.init.ClientInit;
+import de.mrjulsen.trafficcraft.data.v2.Registries;
+import de.mrjulsen.trafficcraft.data.v2.TextureDefinition;
+import de.mrjulsen.trafficcraft.data.v2.TextureId;
+import de.mrjulsen.trafficcraft.data.v2.TextureNetwork;
 import de.mrjulsen.trafficcraft.item.ColorPaletteItem;
 import de.mrjulsen.trafficcraft.network.packets.cts.ColorPaletteItemPacket;
+import de.mrjulsen.trafficcraft.network.packets.cts.TrafficSignPatternPacket;
 import de.mrjulsen.trafficcraft.registry.ModItems;
 import de.mrjulsen.trafficcraft.registry.ModNetworkManager;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
@@ -100,7 +97,7 @@ public class EditorScreen extends DLGuiComponent {
     private boolean hasColorPalette;
 
 
-    public EditorScreen(TrafficSignWorkbenchWindow win, TrafficSignShape shape, AbstractTexture texture, String name, int index) {
+    public EditorScreen(TrafficSignWorkbenchWindow win, TrafficSignShape shape, NativeImage image, String name, int index) {
         super(0, 0, win.width(), win.height());
         this.win = win;
         layoutContraint.set(FlowLayout.FlowConstraint.FILL);
@@ -113,8 +110,8 @@ public class EditorScreen extends DLGuiComponent {
         textBox.maxCharacters.set(20);
         textBox.componentRenderer.set(SlotTextboxRenderer.INSTANCE);
 
-        if (texture != null && name != null && index >= 0) {
-            canvas.pixels = ClientInit.textureToIntArray(texture, true);
+        if (image != null && name != null && index >= 0) {
+            loadPixels(canvas, image);
             textBox.text.get().set(name);
             this.editIndex = index;
         } else {
@@ -168,13 +165,9 @@ public class EditorScreen extends DLGuiComponent {
         btnLoad.icon.set(ModGuiIcons.OPEN.getAsSprite(16, 16));
         btnLoad.tooltip.set(new DLTooltip(List.of(tooltipEditorToolbarLoad), 200));
         btnLoad.addEventListener(DLGuiStandardEvents.ClickEvent.class, (s, e) -> {
-            getWindowManager().createModal(mgr -> new SignPickerScreen(mgr, shape, (image) -> {
-                if (image != null) {
-                    for (int a = 0; a < TrafficSignShape.MAX_WIDTH; a++) {
-                        for (int b = 0; b < TrafficSignShape.MAX_HEIGHT; b++) {
-                            canvas.pixels[a][b] = DLColor.fromInt(image.getPixelRGBA(a, b)).swapChannels(ColorChannel.R, ColorChannel.B).getAsARGB(); 
-                        }
-                    }
+            getWindowManager().createModal(mgr -> new SignPickerScreen(mgr, shape, (pickedImage) -> {
+                if (pickedImage != null) {
+                    loadPixels(canvas, pickedImage);
                 }
             }));
             return false;
@@ -196,32 +189,7 @@ public class EditorScreen extends DLGuiComponent {
                     }
                 }
 
-                // TextureData (inner) – beschreibt Typ und Shape
-                TrafficSignData inner = new TrafficSignData(new ResourceLocation(""), new ResourceLocation(""), "", "", "",false, new ResourceLocation(""));
-
-                // NbtTextureData – der vollständige Payload mit Rohdaten
-                NbtTextureData payload = new NbtTextureData(
-                        inner,
-                        img.asByteArray(),
-                        img.getWidth(),
-                        img.getHeight(),
-                        Minecraft.getInstance().player.getUUID(),
-                        System.currentTimeMillis(),
-                        new HashMap<>()
-                );
-
-                // UUID als stabiler Schlüssel – z.B. aus Hash oder frisch generiert
-                UUID textureUuid = UUID.nameUUIDFromBytes(payload.getRawBytes());
-
-                TextureIdentifier id = TextureIdentifier.custom(TextureDataTypes.TRAFFIC_SIGN.getId(), textureUuid);
-
-                ModNetworkManager.SAVE_TEXTURE.send(
-                        NetworkDirection.toServer(),
-                        new SaveTexturePacket.Request(new NamedTextureKey(id, "salz"), payload, editIndex),
-                        (response) -> this.closePage(),
-                        () -> {}
-                );
-
+                saveTexture(img, textBox.text.get().getPlainText());
             } catch (IOException ex) {
                 TrafficCraft.LOGGER.error("Failed to prepare texture for upload.", ex);
             }
@@ -282,7 +250,42 @@ public class EditorScreen extends DLGuiComponent {
         config.color = DLColor.BLACK;
     }
 
-    private void closePage() {        
+    private static void loadPixels(Canvas canvas, NativeImage image) {
+        for (int x = 0; x < TrafficSignShape.MAX_WIDTH; x++) {
+            for (int y = 0; y < TrafficSignShape.MAX_HEIGHT; y++) {
+                canvas.pixels[x][y] = DLColor.fromInt(image.getPixelRGBA(x, y)).swapChannels(ColorChannel.R, ColorChannel.B).getAsARGB();
+            }
+        }
+    }
+
+    private void saveTexture(NativeImage image, String name) throws IOException {
+        Registries.TrafficSign meta = new Registries.TrafficSign(Optional.of(shape.getModelLocation()), name, "", "", Optional.empty());
+        TextureDefinition.Source source = new TextureDefinition.Source.Embedded(image.asByteArray(), image.getWidth(), image.getHeight());
+        TextureDefinition<?> definition = new TextureDefinition<>(Registries.TRAFFIC_SIGN, meta, source, new ResourceLocation(TrafficCraft.MOD_ID, "argb"));
+
+        TextureNetwork.save(definition).thenAcceptAsync(id -> {
+            if (id.isPresent()) {
+                addToCatalogue(id.get(), name);
+            } else {
+                TrafficCraft.LOGGER.warn("The server did not save the traffic sign texture.");
+            }
+        }, Minecraft.getInstance());
+    }
+
+    private void addToCatalogue(TextureId id, String name) {
+        ModNetworkManager.UPDATE_TRAFFIC_SIGN_PATTERN.send(
+                NetworkDirection.toServer(),
+                new TrafficSignPatternPacket.Request(new NamedTextureKey(id, name), editIndex),
+                (response) -> Minecraft.getInstance().execute(this::closePage),
+                () -> {}
+        );
+    }
+
+    private void closePage() {
+        if (!win.getComponentsOfType(EditorScreen.class, false).contains(this)) {
+            // The editor was left while the texture was being saved.
+            return;
+        }
         win.clearComponents();
         win.addComponent(new MainScreen(win));
     }

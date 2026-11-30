@@ -1,6 +1,7 @@
 package de.mrjulsen.trafficcraft.client.screen;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import de.mrjulsen.mcdragonlib.DragonLib;
 import de.mrjulsen.mcdragonlib.client.gui.events.DLGuiStandardEvents;
@@ -30,13 +31,14 @@ import de.mrjulsen.mcdragonlib.util.TextUtils;
 import de.mrjulsen.mcdragonlib.util.math.Rectangle;
 import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.data.TrafficSignCategory;
-import de.mrjulsen.trafficcraft.block.data.TrafficSignShape;
 import de.mrjulsen.trafficcraft.client.ModGuiIcons;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
-import de.mrjulsen.trafficcraft.data.textures.*;
-import de.mrjulsen.trafficcraft.data.textures.data.ITextureData;
-import de.mrjulsen.trafficcraft.data.textures.data.TrafficSignData;
-import de.mrjulsen.trafficcraft.data.textures.decoder.context.IDecoderContext;
+import de.mrjulsen.trafficcraft.data.v2.Registries;
+import de.mrjulsen.trafficcraft.data.v2.TextureDefinition;
+import de.mrjulsen.trafficcraft.data.v2.TextureId;
+import de.mrjulsen.trafficcraft.data.v2.client.BuiltInTextureLoader;
+import de.mrjulsen.trafficcraft.data.v2.client.TextureCache;
+import de.mrjulsen.trafficcraft.data.v2.client.spec.DefinedSpec;
 import de.mrjulsen.trafficcraft.item.CreativePatternCatalogueItem;
 import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
 import de.mrjulsen.trafficcraft.network.packets.cts.CreativePatternCataloguePacket;
@@ -44,7 +46,6 @@ import de.mrjulsen.trafficcraft.network.packets.cts.PatternCatalogueIndexPacket;
 import de.mrjulsen.trafficcraft.registry.ModNetworkManager;
 import de.mrjulsen.trafficcraft.util.NaturalOrderComparator;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 public class TrafficSignPatternSelectionScreen extends DLWindow {
@@ -83,13 +84,13 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
     private final DLPanel leftBookmarksPanel;
     private final DLPanel rightBookmarksPanel;
 
-    private final Map<TrafficSignCategory, List<ResourceLocation>> signsByCategory;
+    private final Map<TrafficSignCategory, List<TextureId.BuiltIn>> signsByCategory;
     private TrafficSignCategory selectedCategory = null;
 
     private final ItemStack stack;
     private final boolean creative;
 
-    private final LocalTextureCache textureCache = new LocalTextureCache();
+    private final TextureCache.Scope textures = new TextureCache.Scope();
 
     public TrafficSignPatternSelectionScreen(DLWindowManager manager, ItemStack stack) {
         super(manager);
@@ -103,10 +104,10 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
         this.stack = stack;
         this.creative = stack.getItem() instanceof CreativePatternCatalogueItem;
 
-        this.signsByCategory = TextureDataManager.INSTANCE.getByTypeGrouped(
-                TextureDataTypes.TRAFFIC_SIGN.get(),
-                (v) -> true,
-                (v) -> TrafficSignCategory.getByName(v.category()).orElse(TrafficSignCategory.MISC));
+        this.signsByCategory = BuiltInTextureLoader.INSTANCE.getAll(Registries.TRAFFIC_SIGN).entrySet().stream()
+                .collect(Collectors.groupingBy(
+                        x -> TrafficSignCategory.getByName(x.getValue().category()).orElse(TrafficSignCategory.MISC),
+                        Collectors.mapping(Map.Entry::getKey, Collectors.toList())));
 
         groupPatterns = addComponent(new DLPanel(width() / 2 - (ICON_BUTTON_WIDTH * MAX_ENTRIES_IN_ROW + 2) / 2 - 6, HEIGHT - TEXTURE_HEIGHT + 20, ICON_BUTTON_WIDTH * MAX_ENTRIES_IN_ROW + 2, ICON_BUTTON_WIDTH * MAX_ROWS + 2));
         groupPatterns.inputConsumptionPolicy.set(c -> c != ConsumptionType.SCROLL);
@@ -178,7 +179,7 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
     }
 
     private void loadTextures() {
-        textureCache.releaseAll();
+        textures.close();
         innerPanel.clearComponents();
 
         if (selectedCategory != null) {
@@ -189,20 +190,15 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
     }
 
     private void loadBuiltInTextures() {
-        List<TextureIdentifier> keys = new ArrayList<>();
+        List<TextureId.BuiltIn> keys = new ArrayList<>(signsByCategory.getOrDefault(selectedCategory, List.of()));
+        keys.sort(Comparator.comparing(x -> x.location().getPath(), new NaturalOrderComparator()));
 
-        List<ResourceLocation> textures = signsByCategory.getOrDefault(selectedCategory, List.of());
-        textures.sort(Comparator.comparing(ResourceLocation::getPath, new NaturalOrderComparator()));
-
-        for (ResourceLocation location : textures) {
-            final TextureIdentifier key = TextureIdentifier.builtIn(TextureDataTypes.TRAFFIC_SIGN.getId(), location);
+        for (TextureId.BuiltIn key : keys) {
             final TrafficSignCategory cat = selectedCategory;
-            final ITextureData textureData = ClientTextureCache.INSTANCE.getBuiltInTextureData(key).orElse(null);
-            if (textureData == null) {
-                TrafficCraft.LOGGER.warn("Could not find built-in texture for {}.", key);
+            final TextureDefinition<?> definition = BuiltInTextureLoader.INSTANCE.get(key).orElse(null);
+            if (definition == null) {
                 continue;
             }
-            keys.add(key);
 
             DLToggleButton textureBtn = innerPanel.addComponent(new DLToggleButton(0, 0, ICON_BUTTON_WIDTH, ICON_BUTTON_HEIGHT));
             textureBtn.componentRenderer.set(VanillaSimpleButtonRenderer.VANILLA_BUTTON_BROWN);
@@ -210,19 +206,12 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
             textureBtn.text.set(TextUtils.EMPTY);
             textureBtn.iconAlignment.set(ETextAlignment.CENTER);
             textureBtn.inputConsumptionPolicy.set(c -> c != ConsumptionType.SCROLL);
-            ITextureData.ifType(TrafficSignData.class, textureData).ifPresent(signData -> {
+            definition.meta(Registries.TRAFFIC_SIGN).ifPresent(signData -> {
                 textureBtn.tooltip.set(new DLTooltip(List.of(TextUtils.translate(signData.name())), 200));
             });
             textureBtn.addEventListener(DLGuiStandardEvents.RenderEvent.class, (s, e) -> {
                 if (e.layer() == RenderLayer.MAIN) {
-                    TextureHandle handle = textureCache.getTexture(key, textureData, IDecoderContext.EMPTY);
-                    if (handle.isLoaded()) {
-                        int w = handle.getTexture().getWidth();
-                        int h = handle.getTexture().getHeight();
-                        GuiUtils.drawTexture(handle.getLocation(), e.graphics(),
-                                1, 1, ICON_BUTTON_WIDTH - 2, ICON_BUTTON_HEIGHT - 2,
-                                0, 0, w, h, TextureFillMode.STRETCH, w, h);
-                    }
+                    drawSign(e.graphics(), key, 1, 1, ICON_BUTTON_WIDTH - 2, ICON_BUTTON_HEIGHT - 2);
                 }
                 return false;
             });
@@ -243,6 +232,9 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
         for (int i = 0; i < count; i++) {
             final int j = i;
             NamedTextureKey data = PatternCatalogueItem.getPatternAt(stack, j);
+            if (data == null) {
+                continue;
+            }
 
             DLToggleButton textureBtn = innerPanel.addComponent(new DLToggleButton(0, 0, ICON_BUTTON_WIDTH, ICON_BUTTON_HEIGHT));
             textureBtn.componentRenderer.set(VanillaSimpleButtonRenderer.VANILLA_BUTTON_BROWN);
@@ -252,15 +244,7 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
             textureBtn.inputConsumptionPolicy.set(c -> c != ConsumptionType.SCROLL);
             textureBtn.addEventListener(DLGuiStandardEvents.RenderEvent.class, (s, e) -> {
                 if (e.layer() == RenderLayer.MAIN) {
-                    NamedTextureKey entryData = PatternCatalogueItem.getPatternAt(stack, j);
-                    TextureHandle handle = textureCache.getTexture(entryData.textureKey(), IDecoderContext.EMPTY);
-                    if (handle.isLoaded()) {
-                        int w = handle.getTexture().getWidth();
-                        int h = handle.getTexture().getHeight();
-                        GuiUtils.drawTexture(handle.getLocation(), e.graphics(),
-                                1, 1, ICON_BUTTON_WIDTH - 2, ICON_BUTTON_HEIGHT - 2,
-                                0, 0, w, h, TextureFillMode.STRETCH, w, h);
-                    }
+                    drawSign(e.graphics(), data.textureKey(), 1, 1, ICON_BUTTON_WIDTH - 2, ICON_BUTTON_HEIGHT - 2);
                 }
                 return false;
             });
@@ -288,7 +272,7 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
                 ModNetworkManager.UPDATE_CREATIVE_PATTERN_CATALOG_ITEM.send(NetworkDirection.toServer(), new CreativePatternCataloguePacket(data));
             }
         }
-        textureCache.releaseAll();
+        textures.close();
     }
 
     @Override
@@ -297,42 +281,33 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
 
         if (CreativePatternCatalogueItem.hasCustomPattern(stack)) {
             NamedTextureKey data = CreativePatternCatalogueItem.getCustomImage(stack);
-            TextureHandle handle = textureCache.getTexture(data.textureKey(), IDecoderContext.EMPTY);
-            if (handle.isLoaded()) {
-                int w = handle.getTexture().getWidth();
-                int h = handle.getTexture().getHeight();
-                GuiUtils.drawTexture(handle.getLocation(), graphics,
-                        WIDTH / 2 - TEXTURE_WIDTH / 2 + 15, HEIGHT - 15 - 24, 24, 24,
-                        0, 0, w, h,
-                        TextureFillMode.STRETCH,
-                        w, h);
+            if (data != null) {
+                drawSign(graphics, data.textureKey(), WIDTH / 2 - TEXTURE_WIDTH / 2 + 15, HEIGHT - 15 - 24, 24, 24);
             }
         } else {
             NamedTextureKey data = PatternCatalogueItem.getSelectedPattern(stack);
-            if (data != null) {
-                TextureHandle handle = textureCache.getTexture(data.textureKey(), IDecoderContext.EMPTY);
-                if (handle.isLoaded()) {
-                    int w = handle.getTexture().getWidth();
-                    int h = handle.getTexture().getHeight();
-                    GuiUtils.drawTexture(handle.getLocation(), graphics,
-                            WIDTH / 2 - TEXTURE_WIDTH / 2 + 15, HEIGHT - 15 - 24, 24, 24,
-                            0, 0, w, h,
-                            TextureFillMode.STRETCH,
-                            w, h);
-
-                    float scale = 0.75f;
-                    graphics.poseStack().pushPose();
-                    graphics.poseStack().scale(scale, scale, scale);
-                    GuiUtils.drawString(graphics, graphics.defaultFont(),
-                            (int) ((WIDTH / 2 - TEXTURE_WIDTH / 2 + 15 + 30) / scale),
-                            (int) ((HEIGHT - 15 - 24 / 2 - graphics.defaultFont().lineHeight / 2) / scale),
-                            data.name(), DragonLib.VANILLA_UI_FONT_COLOR, ETextAlignment.LEFT, false);
-                    graphics.poseStack().popPose();
-                }
+            if (data != null && drawSign(graphics, data.textureKey(), WIDTH / 2 - TEXTURE_WIDTH / 2 + 15, HEIGHT - 15 - 24, 24, 24)) {
+                float scale = 0.75f;
+                graphics.poseStack().pushPose();
+                graphics.poseStack().scale(scale, scale, scale);
+                GuiUtils.drawString(graphics, graphics.defaultFont(),
+                        (int) ((WIDTH / 2 - TEXTURE_WIDTH / 2 + 15 + 30) / scale),
+                        (int) ((HEIGHT - 15 - 24 / 2 - graphics.defaultFont().lineHeight / 2) / scale),
+                        data.name(), DragonLib.VANILLA_UI_FONT_COLOR, ETextAlignment.LEFT, false);
+                graphics.poseStack().popPose();
             }
         }
 
         GuiUtils.drawString(graphics, graphics.defaultFont(), width() / 2, 0, title, DragonLib.VANILLA_BUTTON_ACTIVE_FONT_COLOR, ETextAlignment.CENTER, true);
+    }
+
+    private boolean drawSign(DLGuiGraphics graphics, TextureId id, int x, int y, int w, int h) {
+        TextureCache.TextureInstance texture = textures.get(new DefinedSpec(id));
+        if (texture.state() != TextureCache.State.READY) {
+            return false;
+        }
+        GuiUtils.drawTexture(texture.location(), graphics, x, y, w, h, 0, 0, 1, 1, TextureFillMode.STRETCH, 1, 1);
+        return true;
     }
 
     private static class Bookmark extends DLGuiComponent {

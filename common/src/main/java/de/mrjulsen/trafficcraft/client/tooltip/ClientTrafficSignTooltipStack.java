@@ -8,9 +8,8 @@ import de.mrjulsen.mcdragonlib.util.DataCache;
 import de.mrjulsen.mcdragonlib.util.Pair;
 import de.mrjulsen.mcdragonlib.util.TextUtils;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
-import de.mrjulsen.trafficcraft.data.textures.TextureHandle;
-import de.mrjulsen.trafficcraft.data.textures.decoder.context.IDecoderContext;
-import de.mrjulsen.trafficcraft.data.textures.LocalTextureCache;
+import de.mrjulsen.trafficcraft.data.v2.client.TextureCache;
+import de.mrjulsen.trafficcraft.data.v2.client.spec.DefinedSpec;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,7 +20,7 @@ public class ClientTrafficSignTooltipStack implements ClientTooltipComponent {
 
     private final NonNullList<NamedTextureKey> patterns;
     private final NamedTextureKey selectedData;
-    private final LocalTextureCache textureCache;
+    private final TextureCache.Scope textures;
 
     private static final float FONT_SCALE = 0.75f;
 
@@ -38,7 +37,7 @@ public class ClientTrafficSignTooltipStack implements ClientTooltipComponent {
     public ClientTrafficSignTooltipStack(TrafficSignTooltip tooltip) {
         this.patterns = tooltip.getPatterns();
         this.selectedData = tooltip.getSelected();
-        this.textureCache = tooltip.getTextures();
+        this.textures = tooltip.getTextures();
     }
 
     public int getHeight() {
@@ -99,11 +98,9 @@ public class ClientTrafficSignTooltipStack implements ClientTooltipComponent {
     }    
 
     private void renderTexture(GuiGraphics guiGraphics, int x, int y, NamedTextureKey data) {
-        TextureHandle texture = textureCache.getTexture(data.textureKey(), IDecoderContext.EMPTY);
-        if (texture != null) {
-            int w = texture.getTexture().getWidth();
-            int h = texture.getTexture().getHeight();
-            guiGraphics.blit(texture.getLocation(), x, y, 16, 16, 0, 0, w, h, w, h);
+        TextureCache.TextureInstance texture = textures.get(new DefinedSpec(data.textureKey()));
+        if (texture.state() == TextureCache.State.READY) {
+            guiGraphics.blit(texture.location(), x, y, 16, 16, 0, 0, 1, 1, 1, 1);
         }
     }
 }

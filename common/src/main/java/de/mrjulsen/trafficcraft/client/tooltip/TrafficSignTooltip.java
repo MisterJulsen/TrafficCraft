@@ -3,7 +3,7 @@ package de.mrjulsen.trafficcraft.client.tooltip;
 import de.mrjulsen.trafficcraft.data.AgingManager;
 import de.mrjulsen.trafficcraft.data.IAgeable;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
-import de.mrjulsen.trafficcraft.data.textures.LocalTextureCache;
+import de.mrjulsen.trafficcraft.data.v2.client.TextureCache;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 
@@ -12,7 +12,7 @@ public class TrafficSignTooltip implements TooltipComponent, IAgeable {
 	private final NamedTextureKey selected;
 	private final NonNullList<NamedTextureKey> patterns;
 	private final Runnable onClear;
-	private final LocalTextureCache textureCache = new LocalTextureCache();
+	private final TextureCache.Scope textures = new TextureCache.Scope();
 	private final int selectedIndex;
 
 	public TrafficSignTooltip(NonNullList<NamedTextureKey> patterns, NamedTextureKey selected, int selectedIndex, Runnable onClear) {
@@ -35,15 +35,15 @@ public class TrafficSignTooltip implements TooltipComponent, IAgeable {
 		return selectedIndex;
 	}
 
-	public LocalTextureCache getTextures() {
-		return textureCache;
+	public TextureCache.Scope getTextures() {
+		return textures;
 	}
 
 	@Override
 	public void onAging(int age) {
 		if (age > 2) {
 			AgingManager.remove(this);
-			textureCache.releaseAll();
+			textures.close();
 			onClear.run();
 		}
 	}

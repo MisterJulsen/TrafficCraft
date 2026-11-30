@@ -3,6 +3,7 @@ package de.mrjulsen.trafficcraft.item;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import de.mrjulsen.trafficcraft.client.ClientWrapper;
@@ -120,7 +121,7 @@ public class PatternCatalogueItem extends Item {
     }
 
     public static NamedTextureKey[] getStoredPatterns(ItemStack stack) {
-        return checkNbt(stack).getList(NBT_TEXTURES, 10).stream().map(x -> NamedTextureKey.fromNbt((CompoundTag)x)).toArray(NamedTextureKey[]::new);
+        return checkNbt(stack).getList(NBT_TEXTURES, 10).stream().map(x -> NamedTextureKey.fromNbt((CompoundTag)x)).filter(Objects::nonNull).toArray(NamedTextureKey[]::new);
     }
 
     public static boolean setPattern(ItemStack stack, NamedTextureKey pattern) {

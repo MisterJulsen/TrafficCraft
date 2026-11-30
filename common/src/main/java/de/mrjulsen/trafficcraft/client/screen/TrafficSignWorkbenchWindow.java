@@ -55,6 +55,7 @@ public class TrafficSignWorkbenchWindow extends DLWindow {
             if (hasItem) {
                 addComponent(new MainScreen(this));
             } else {
+                getComponentsOfType(MainScreen.class, false).forEach(MainScreen::closeTextures);
                 clearComponents();
             }
         }

@@ -11,13 +11,12 @@ import de.mrjulsen.mcdragonlib.util.DLUtils;
 import de.mrjulsen.trafficcraft.block.data.TrafficLightModel;
 import de.mrjulsen.trafficcraft.client.ber.*;
 import de.mrjulsen.trafficcraft.client.models.TestModel;
-import de.mrjulsen.trafficcraft.data.textures.ClientTextureCache;
+import de.mrjulsen.trafficcraft.data.v2.client.ClientRegistries;
+import de.mrjulsen.trafficcraft.data.v2.client.TextureCache;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
-import de.mrjulsen.mcdragonlib.util.DLColor;
-import de.mrjulsen.mcdragonlib.util.DLColor.ColorChannel;
 import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.data.TrafficSignShape;
 import de.mrjulsen.trafficcraft.block.entity.HouseNumberSignBlockEntity;
@@ -35,7 +34,6 @@ import de.mrjulsen.trafficcraft.registry.ModItems;
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.client.ClientGuiEvent;
 import dev.architectury.event.events.client.ClientLifecycleEvent;
-import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.event.events.client.ClientRawInputEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
 import dev.architectury.injectables.annotations.PlatformOnly;
@@ -50,7 +48,6 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.ItemModelGenerator;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -85,24 +82,13 @@ public class ClientInit {
 
     
 
-    public static int[][] textureToIntArray(AbstractTexture texture, boolean flipRgb) {
-        if (!(texture instanceof DynamicTexture tex)) {
-            return new int[0][];
-        }
-        final int[][] a = new int[tex.getPixels().getWidth()][];
-        for (int x = 0; x < tex.getPixels().getWidth(); x++) {
-            a[x] = new int[tex.getPixels().getHeight()];
-            for (int y = 0; y < tex.getPixels().getHeight(); y++) {
-                a[x][y] = flipRgb ? DLColor.fromInt(tex.getPixels().getPixelRGBA(x, y)).swapChannels(ColorChannel.R, ColorChannel.B).getAsARGB() : tex.getPixels().getPixelRGBA(x, y);
-            }
-        }
-        return a;
-    }
-
     public static final DynamicTexture[] SHAPE_TEXTURES = new DynamicTexture[TrafficSignShape.values().length];
 
     @SuppressWarnings("unchecked")
     public static void init() {
+        ClientRegistries.init();
+        TextureCache.init();
+
         ClientLifecycleEvent.CLIENT_SETUP.register(mc -> {
 
             ItemModelGenerator.LAYERS.add("layer5");
@@ -221,16 +207,10 @@ public class ClientInit {
 
         ClientGuiEvent.DEBUG_TEXT_LEFT.register(list -> {
             list.add(String.format("TC | T: %s",
-                ClientTextureCache.INSTANCE.size()
+                TextureCache.INSTANCE.size()
             ));
         });
         
-        ClientPlayerEvent.CLIENT_PLAYER_QUIT.register(player -> {
-            TrafficCraft.LOGGER.info("Cleaning up traffic sign texture cache...");
-            int count = ClientTextureCache.INSTANCE.releaseAll();
-            TrafficCraft.LOGGER.info("All " + count + " loaded custom traffic sign textures have been closed.");
-        });
-
         ModelEvents.ADDITIONAL_MODELS.register(registry -> {
             for (TrafficLightModel shape : TrafficLightModel.values()) {
                 registry.register(DLUtils.resourceLocation(TrafficCraft.MOD_ID, String.format("block/traffic_light/%s", shape.getName())));

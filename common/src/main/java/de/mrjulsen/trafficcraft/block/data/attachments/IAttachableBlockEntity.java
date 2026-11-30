@@ -1,6 +1,5 @@
 package de.mrjulsen.trafficcraft.block.data.attachments;
 
-import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.Direction;
 
 import java.util.Map;

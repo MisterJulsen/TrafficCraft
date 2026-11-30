@@ -58,11 +58,18 @@ public class PostBlockEntity extends DLSyncedBlockEntity implements ICustomModel
         super.load(tag);
         Map<Direction, IPostAttachment<?>> data = Utils.getMapWithKey(tag, NBT_ATTACHMENTS, Direction::byName, (v, k) -> PostAttachmentRegistry.load(v, new PostAttachmentRegistry.PostAttachmentContext<>(this, k)).orElse(null));
 
+        List<IPostAttachment<?>> oldAttachments = List.copyOf(this.attachments.values());
         this.attachments.clear();
         for (Map.Entry<Direction, IPostAttachment<?>> entry : data.entrySet()) {
             if (entry.getValue() != null) {
                 this.attachments.put(entry.getKey(), entry.getValue());
             }
+        }
+
+        if (level != null && level.isClientSide()) {
+            this.attachments.values().forEach(x -> x.onLoad(level, worldPosition));
+            // Release the old attachments last, so that textures that are still in use stay loaded.
+            oldAttachments.forEach(x -> x.onRemoved(level, worldPosition));
         }
     }
 
