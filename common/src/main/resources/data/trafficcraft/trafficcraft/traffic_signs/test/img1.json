@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/1",
+    "name": "A Sign",
+    "description": "A random description",
+    "shape": "trafficcraft:circle",
+    "category": "circle",
+    "background": "trafficcraft:textures/block/sign/blank.png"
+}

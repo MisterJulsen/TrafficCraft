@@ -3,16 +3,14 @@ package de.mrjulsen.trafficcraft.data.texture.client;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.mojang.blaze3d.platform.NativeImage;
+import de.mrjulsen.trafficcraft.TrafficCraft;
+import de.mrjulsen.trafficcraft.data.texture.*;
 import de.mrjulsen.trafficcraft.data.texture.client.spec.ITextureSpec;
 import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.registry.ReloadListenerRegistry;
-import de.mrjulsen.trafficcraft.TrafficCraft;
-import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
-import de.mrjulsen.trafficcraft.data.texture.TextureId;
-import de.mrjulsen.trafficcraft.data.texture.TextureNetwork;
-import de.mrjulsen.trafficcraft.data.texture.TextureType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 
@@ -30,19 +28,19 @@ public final class TextureCache {
     private static final ResourceLocation EMPTY_LOCATION = new ResourceLocation(TrafficCraft.MOD_ID, "dynamic_texture/empty");
 
     private final Map<ITextureSpec, Entry> entries = new HashMap<>();
-    private final Cache<TextureId.Custom, CompletableFuture<Optional<TextureDefinition<?>>>> customDefinitions = CacheBuilder.newBuilder().weakValues().build();
-    private long nextTextureId;
+    private final Cache<ResourceId.Custom, CompletableFuture<Optional<TextureDefinition<?>>>> customDefinitions = CacheBuilder.newBuilder().weakValues().build();
+    private long nextResourceId;
     private boolean emptyRegistered;
 
     private TextureCache() {}
 
     public static void init() {
-        ReloadListenerRegistry.register(PackType.CLIENT_RESOURCES, BuiltInTextureLoader.INSTANCE);
+        ReloadListenerRegistry.register(PackType.CLIENT_RESOURCES, TextureCacheReloadListener.INSTANCE);
         ClientPlayerEvent.CLIENT_PLAYER_QUIT.register(player -> Minecraft.getInstance().execute(INSTANCE::clear));
     }
 
     public TextureInstance acquire(ITextureSpec spec) {
-        return acquire(spec, textureInstance -> {});
+        return acquire(spec, $ -> {});
     }
 
     public TextureInstance acquire(ITextureSpec spec, Consumer<TextureInstance> onUpdate) {
@@ -51,6 +49,7 @@ public final class TextureCache {
             Minecraft.getInstance().getTextureManager().register(EMPTY_LOCATION, new DynamicTexture(new NativeImage(1, 1, true)));
             emptyRegistered = true;
         }
+
         Entry entry = entries.computeIfAbsent(spec, Entry::new);
         TextureInstance textureInstance = new TextureInstance(entry, onUpdate);
         entry.textureInstances.add(textureInstance);
@@ -62,16 +61,19 @@ public final class TextureCache {
         return textureInstance;
     }
 
-    public CompletableFuture<Optional<TextureDefinition<?>>> definition(TextureId id) {
+    public CompletableFuture<Optional<TextureDefinition<?>>> definition(ResourceKey<?> key) {
         requireRenderThread();
-        if (id instanceof TextureId.BuiltIn builtIn) {
-            return CompletableFuture.completedFuture(BuiltInTextureLoader.INSTANCE.get(builtIn));
+        if (key.id() instanceof ResourceId.BuiltIn builtIn) {
+            Registry<TextureDefinition<?>> reg = key.type().getRegistry(Minecraft.getInstance().getConnection().registryAccess());
+            return CompletableFuture.completedFuture(reg.getOptional(builtIn.location()));
         }
-        TextureId.Custom custom = (TextureId.Custom) id;
+
+
+        ResourceId.Custom custom = (ResourceId.Custom)key.id();
         CompletableFuture<Optional<TextureDefinition<?>>> cached = customDefinitions.getIfPresent(custom);
         if (cached != null) return cached;
 
-        CompletableFuture<Optional<TextureDefinition<?>>> future = TextureNetwork.load(custom).exceptionally(e -> {
+        CompletableFuture<Optional<TextureDefinition<?>>> future = TextureNetwork.load(key.type(), custom).exceptionally(e -> {
             TrafficCraft.LOGGER.error("Failed to request custom texture {}.", custom.uuid(), e);
             return Optional.empty();
         });
@@ -129,9 +131,9 @@ public final class TextureCache {
             return closed;
         }
 
-        public <M> Optional<M> meta(TextureId id, TextureType<M> type) {
+        public <M> Optional<M> meta(ResourceKey<M> id) {
             TextureDefinition<?> definition = entry.definitions.get(id);
-            return definition == null ? Optional.empty() : definition.meta(type);
+            return definition == null ? Optional.empty() : definition.meta(id.type());
         }
 
         @Override
@@ -173,15 +175,16 @@ public final class TextureCache {
     private final class Entry {
 
         private final ITextureSpec spec;
+
         private final Set<TextureInstance> textureInstances = new HashSet<>();
-        private Map<TextureId, CompletableFuture<Optional<TextureDefinition<?>>>> requests = Map.of();
+        private Map<ResourceKey<?>, CompletableFuture<Optional<TextureDefinition<?>>>> requests = Map.of();
         private boolean loading;
         private int loadId;
         private boolean dynamic;
 
         private volatile State state = State.LOADING;
         private volatile ResourceLocation location;
-        private volatile Map<TextureId, TextureDefinition<?>> definitions = Map.of();
+        private volatile Map<ResourceKey<?>, TextureDefinition<?>> definitions = Map.of();
 
         private Entry(ITextureSpec spec) {
             this.spec = spec;
@@ -190,11 +193,14 @@ public final class TextureCache {
         private void load() {
             int currentLoad = ++loadId;
             loading = true;
-            if (state == State.FAILED) state = State.LOADING;
+            if (state == State.FAILED) {
+                state = State.LOADING;
+            }
 
-            Map<TextureId, CompletableFuture<Optional<TextureDefinition<?>>>> pending = new HashMap<>();
+            Map<ResourceKey<?>, CompletableFuture<Optional<TextureDefinition<?>>>> pending = new HashMap<>(spec.dependencies().size());
             spec.dependencies().forEach(id -> pending.put(id, definition(id)));
             requests = pending;
+
             CompletableFuture.allOf(pending.values().toArray(CompletableFuture[]::new)).whenComplete((v, e) -> Minecraft.getInstance().execute(() -> {
                 if (currentLoad == loadId) finish();
             }));
@@ -203,8 +209,8 @@ public final class TextureCache {
         private void finish() {
             loading = false;
             try {
-                Map<TextureId, TextureDefinition<?>> loaded = new HashMap<>();
-                for (Map.Entry<TextureId, CompletableFuture<Optional<TextureDefinition<?>>>> request : requests.entrySet()) {
+                Map<ResourceKey<?>, TextureDefinition<?>> loaded = new HashMap<>();
+                for (Map.Entry<ResourceKey<?>, CompletableFuture<Optional<TextureDefinition<?>>>> request : requests.entrySet()) {
                     loaded.put(request.getKey(), request.getValue().join().orElseThrow(() -> new IOException("Texture not found: " + request.getKey())));
                 }
 
@@ -227,7 +233,7 @@ public final class TextureCache {
         }
 
         private ResourceLocation upload(NativeImage image) {
-            ResourceLocation newLocation = new ResourceLocation(TrafficCraft.MOD_ID, "dynamic_texture/" + nextTextureId++);
+            ResourceLocation newLocation = new ResourceLocation(TrafficCraft.MOD_ID, "dynamic_texture/" + nextResourceId++);
             Minecraft.getInstance().getTextureManager().register(newLocation, new DynamicTexture(image));
             return newLocation;
         }

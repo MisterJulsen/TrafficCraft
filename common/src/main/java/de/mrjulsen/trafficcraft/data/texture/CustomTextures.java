@@ -22,11 +22,11 @@ public final class CustomTextures {
     private static final String NBT_OWNER = "Owner";
     private static final String NBT_CREATED = "Created";
 
-    public record Stored(TextureDefinition<?> definition, UUID owner, long createdAt) {}
+    public record Stored<M>(TextureDefinition<M> definition, UUID owner, long createdAt) {}
 
     private CustomTextures() {}
 
-    public static TextureId.Custom save(MinecraftServer server, TextureDefinition<?> definition, UUID owner) throws IOException {
+    public static ResourceId.Custom save(MinecraftServer server, TextureDefinition<?> definition, UUID owner) throws IOException {
         if (!(definition.source() instanceof TextureDefinition.Source.Embedded image)
                 || image.bytes().length == 0 || image.bytes().length > MAX_BYTES
                 || image.width() < 1 || image.width() > MAX_SIZE
@@ -35,8 +35,8 @@ public final class CustomTextures {
         }
 
         CompoundTag content = definition.toNbt();
-        TextureId.Custom id = new TextureId.Custom(UUID.nameUUIDFromBytes(content.toString().getBytes(StandardCharsets.UTF_8)));
-        Path path = resolve(server, id);
+        ResourceId.Custom id = new ResourceId.Custom(UUID.nameUUIDFromBytes(content.toString().getBytes(StandardCharsets.UTF_8)));
+        Path path = resolve(server, definition.type(), id);
         if (!Files.exists(path)) {
             CompoundTag tag = new CompoundTag();
             tag.put(NBT_DEFINITION, content);
@@ -48,22 +48,22 @@ public final class CustomTextures {
         return id;
     }
 
-    public static Optional<Stored> load(MinecraftServer server, TextureId.Custom id) {
-        Path path = resolve(server, id);
+    public static <M> Optional<Stored<M>> load(MinecraftServer server, TextureType<M> type, ResourceId.Custom id) {
+        Path path = resolve(server, type, id);
         if (!Files.exists(path)) {
             return Optional.empty();
         }
 
         try {
             CompoundTag tag = NbtIo.readCompressed(path.toFile());
-            return TextureDefinition.fromNbt(tag.getCompound(NBT_DEFINITION)).map(definition -> new Stored(definition, tag.getUUID(NBT_OWNER), tag.getLong(NBT_CREATED)));
+            return TextureDefinition.fromNbt(type, tag.getCompound(NBT_DEFINITION)).map(definition -> new Stored<>(definition, tag.getUUID(NBT_OWNER), tag.getLong(NBT_CREATED)));
         } catch (Exception e) {
-            TrafficCraft.LOGGER.error("Failed to load custom texture {}.", id.uuid(), e);
+            TrafficCraft.LOGGER.error("Failed to load custom texture {} of type {}.", id.uuid(), type.getId(), e);
             return Optional.empty();
         }
     }
 
-    private static Path resolve(MinecraftServer server, TextureId.Custom id) {
-        return server.getWorldPath(LevelResource.ROOT).resolve("data/" + TrafficCraft.MOD_ID + "/textures").resolve(id.uuid() + ".nbt");
+    private static Path resolve(MinecraftServer server, TextureType<?> type, ResourceId.Custom id) {
+        return server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(type.getId().getNamespace()).resolve(type.getId().getPath()).resolve(id.uuid() + ".nbt");
     }
 }

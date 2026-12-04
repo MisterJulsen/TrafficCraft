@@ -46,6 +46,13 @@ subprojects {
 
     loom {
         silentMojangMappingsLicense()
+        runs {
+            configureEach {
+                // info / debug
+                property "fabric.log.level", "info"
+                property "forge.logging.console.level", "info"
+            }
+        }
     }
 
     dependencies {

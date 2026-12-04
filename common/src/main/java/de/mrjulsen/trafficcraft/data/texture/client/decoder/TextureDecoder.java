@@ -21,29 +21,31 @@ public abstract class TextureDecoder {
         return decoder;
     }
 
-    public static TextureDecoder of(TextureDefinition<?> definition) throws IOException {
-        TextureDecoder decoder = DECODERS.get(definition.decoder());
+    public static TextureDecoder getById(ResourceLocation id) {
+        TextureDecoder decoder = DECODERS.get(id);
         if (decoder == null) {
-            throw new IOException("Unknown texture decoder: " + definition.decoder());
+            throw new IllegalStateException("Unknown texture decoder: " + id);
         }
         return decoder;
     }
 
     public static NativeImage load(TextureDefinition<?> definition) throws IOException {
-        TextureDecoder decoder = of(definition);
+        TextureDecoder decoder = definition.type().getDecoder();
         if (definition.source() instanceof TextureDefinition.Source.Embedded embedded) {
             return decoder.decodeEmbedded(embedded.bytes(), embedded.width(), embedded.height());
         }
 
         ResourceLocation location = ((TextureDefinition.Source.Resource) definition.source()).location();
-        try (InputStream stream = Minecraft.getInstance().getResourceManager().open(file(location))) {
+        try (InputStream stream = Minecraft.getInstance().getResourceManager().open(toTextureFilePath(location))) {
             return decoder.decodeFile(stream.readAllBytes());
         }
     }
 
-    public static ResourceLocation file(ResourceLocation texture) {
+    public static ResourceLocation toTextureFilePath(ResourceLocation texture) {
         return texture.withPath(path -> "textures/" + path + ".png");
     }
+
+
 
 
 

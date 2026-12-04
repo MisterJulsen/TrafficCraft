@@ -10,7 +10,11 @@ import de.mrjulsen.trafficcraft.block.data.TrafficSignShape;
 import de.mrjulsen.trafficcraft.client.screen.menu.TrafficSignWorkbenchMenu;
 import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
 import de.mrjulsen.trafficcraft.registry.ModNetworkManager;
+import de.mrjulsen.trafficcraft.z.TrafficSignDefinition;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentContents;
+import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -21,8 +25,9 @@ import java.util.function.BiPredicate;
 
 public final class TextureNetwork {
 
-    private static final NetworkPacketType.SendAndReceive<NetworkDirection.C2S, Packet, Packet> LOAD = ModNetworkManager.NETWORK.registerSendAndReceivePacket("load_custom_texture", NetworkDirection.C2S, TextureNetwork::handleLoad, Packet::new, Packet::new);
-    private static final NetworkPacketType.SendAndReceive<NetworkDirection.C2S, Packet, Packet> SAVE = ModNetworkManager.NETWORK.registerSendAndReceivePacket("save_custom_texture", NetworkDirection.C2S, TextureNetwork::handleSave, Packet::new, Packet::new);
+    // The old texture system still occupies the names "load_custom_texture" and "save_custom_texture".
+    private static final NetworkPacketType.SendAndReceive<NetworkDirection.C2S, Request, Response> LOAD = ModNetworkManager.NETWORK.registerSendAndReceivePacket("load_texture", NetworkDirection.C2S, TextureNetwork::handleLoad, Request::new, Response::new);
+    private static final NetworkPacketType.SendAndReceive<NetworkDirection.C2S, Request, Response> SAVE = ModNetworkManager.NETWORK.registerSendAndReceivePacket("save_texture", NetworkDirection.C2S, TextureNetwork::handleSave, Request::new, Response::new);
 
     private static final int MAX_NAME_LENGTH = 20;
 
@@ -35,88 +40,139 @@ public final class TextureNetwork {
     }
 
     public static boolean canSave(ServerPlayer player, TextureDefinition<?> definition) {
+        return true;
+        /*
         return player.containerMenu instanceof TrafficSignWorkbenchMenu menu
                 && menu.patternSlot.getItem().getItem() instanceof PatternCatalogueItem
-                && definition.decoder().equals(new ResourceLocation(TrafficCraft.MOD_ID, "argb"))
                 && definition.meta(Registries.TRAFFIC_SIGN).filter(TextureNetwork::isValidSign).isPresent();
+
+         */
     }
 
-    private static boolean isValidSign(Registries.TrafficSign sign) {
-        return sign.name().length() <= MAX_NAME_LENGTH
-                && sign.description().isEmpty()
+    private static boolean isValidSign(TrafficSignDefinition sign) {
+        return isPlainText(sign.name(), MAX_NAME_LENGTH)
+                && isPlainText(sign.description(), 0)
                 && sign.category().isEmpty()
-                && sign.background().isEmpty()
-                && sign.model().flatMap(TrafficSignShape::getShapeByModel).isPresent();
+                && sign.shapeId().flatMap(TrafficSignShape::getShapeByModel).isPresent();
     }
 
-    public static CompletableFuture<Optional<TextureDefinition<?>>> load(TextureId.Custom id) {
-        return send(LOAD, id.toNbt()).thenApply(response -> response.isEmpty() ? Optional.empty() : TextureDefinition.fromNbt(response));
+    // Players must not be able to store components with e.g. click events.
+    private static boolean isPlainText(Component text, int maxLength) {
+        return (text.getContents() == ComponentContents.EMPTY || text.getContents() instanceof LiteralContents)
+                && text.getSiblings().isEmpty()
+                && text.getStyle().isEmpty()
+                && text.getString().length() <= maxLength;
     }
 
-    public static CompletableFuture<Optional<TextureId.Custom>> save(TextureDefinition<?> definition) {
-        return send(SAVE, definition.toNbt()).thenApply(TextureNetwork::customId);
+    public static <M> CompletableFuture<Optional<TextureDefinition<?>>> load(TextureType<M> type, ResourceId.Custom id) {
+        return send(LOAD, type, id.toNbt()).thenApply(response -> response.isEmpty() ? Optional.empty() : TextureDefinition.fromNbt(type, response).map(definition -> definition));
     }
 
-    private static CompletableFuture<CompoundTag> send(NetworkPacketType.SendAndReceive<NetworkDirection.C2S, Packet, Packet> type, CompoundTag content) {
+    public static CompletableFuture<Optional<ResourceId.Custom>> save(TextureDefinition<?> definition) {
+        return send(SAVE, definition.type(), definition.toNbt()).thenApply(TextureNetwork::customId);
+    }
+
+    private static CompletableFuture<CompoundTag> send(NetworkPacketType.SendAndReceive<NetworkDirection.C2S, Request, Response> packet, TextureType<?> type, CompoundTag content) {
         CompletableFuture<CompoundTag> future = new CompletableFuture<>();
-        type.send(NetworkDirection.toServer(), new Packet(content), response -> future.complete(response.content), () -> {
+        packet.send(NetworkDirection.toServer(), new Request(type, content), response -> future.complete(response.content), () -> {
             TrafficCraft.LOGGER.warn("Custom texture request timed out.");
             future.complete(new CompoundTag());
         });
         return future;
     }
 
-    private static Packet handleLoad(Packet packet, NetworkPacketContext context) {
-        return new Packet(customId(packet.content)
-                .flatMap(id -> CustomTextures.load(Objects.requireNonNull(context.getPlayer().getServer()), id))
+    private static Response handleLoad(Request request, NetworkPacketContext context) {
+        Optional<TextureType<?>> type = request.type();
+        Optional<ResourceId.Custom> id = customId(request.content);
+        if (type.isEmpty() || id.isEmpty()) {
+            return new Response(new CompoundTag());
+        }
+        return new Response(CustomTextures.load(Objects.requireNonNull(context.getPlayer().getServer()), type.get(), id.get())
                 .map(stored -> stored.definition().toNbt())
                 .orElseGet(CompoundTag::new));
     }
 
-    private static Packet handleSave(Packet packet, NetworkPacketContext context) {
+    private static Response handleSave(Request request, NetworkPacketContext context) {
         ServerPlayer player = (ServerPlayer) context.getPlayer();
-        Optional<TextureDefinition<?>> definition = TextureDefinition.fromNbt(packet.content);
+        Optional<? extends TextureDefinition<?>> definition = request.type().flatMap(type -> TextureDefinition.fromNbt(type, request.content));
         if (definition.isEmpty()) {
-            return new Packet(new CompoundTag());
+            return new Response(new CompoundTag());
         }
         // Packet handlers do not run on the server thread.
         return context.queueResult(() -> {
             if (savePermission.test(player, definition.get())) {
                 try {
-                    return new Packet(CustomTextures.save(player.server, definition.get(), player.getUUID()).toNbt());
+                    return new Response(CustomTextures.save(player.server, definition.get(), player.getUUID()).toNbt());
                 } catch (Exception e) {
                     TrafficCraft.LOGGER.error("Failed to save custom texture of player {}.", player.getUUID(), e);
                 }
             }
-            return new Packet(new CompoundTag());
+            return new Response(new CompoundTag());
         });
     }
 
-    private static Optional<TextureId.Custom> customId(CompoundTag tag) {
-        return TextureId.fromNbt(tag).flatMap(id -> id instanceof TextureId.Custom custom ? Optional.of(custom) : Optional.empty());
+    private static Optional<ResourceId.Custom> customId(CompoundTag tag) {
+        return ResourceId.fromNbt(tag).flatMap(id -> id instanceof ResourceId.Custom custom ? Optional.of(custom) : Optional.empty());
     }
 
-    public static final class Packet extends NetworkPacketData {
+    public static final class Request extends NetworkPacketData {
 
+        private static final String NBT_TYPE = "Type";
+        private static final String NBT_CONTENT = "Content";
+
+        private String typeId = "";
         private CompoundTag content = new CompoundTag();
 
-        public Packet(DLStatus status) {
+        public Request(DLStatus status) {
             super(status);
         }
 
-        private Packet(CompoundTag content) {
+        private Request(TextureType<?> type, CompoundTag content) {
+            super(DLStatus.OK);
+            this.typeId = type.getId().toString();
+            this.content = content;
+        }
+
+        private Optional<TextureType<?>> type() {
+            return Optional.ofNullable(ResourceLocation.tryParse(typeId)).flatMap(TextureType::getById);
+        }
+
+        @Override
+        protected void write(CompoundTag nbt) {
+            nbt.putString(NBT_TYPE, typeId);
+            nbt.put(NBT_CONTENT, content);
+        }
+
+        @Override
+        protected void read(CompoundTag nbt) {
+            typeId = nbt.getString(NBT_TYPE);
+            content = nbt.getCompound(NBT_CONTENT);
+        }
+    }
+
+    public static final class Response extends NetworkPacketData {
+
+        private static final String NBT_CONTENT = "Content";
+
+        private CompoundTag content = new CompoundTag();
+
+        public Response(DLStatus status) {
+            super(status);
+        }
+
+        private Response(CompoundTag content) {
             super(DLStatus.OK);
             this.content = content;
         }
 
         @Override
         protected void write(CompoundTag nbt) {
-            nbt.put("Content", content);
+            nbt.put(NBT_CONTENT, content);
         }
 
         @Override
         protected void read(CompoundTag nbt) {
-            content = nbt.getCompound("Content");
+            content = nbt.getCompound(NBT_CONTENT);
         }
     }
 }

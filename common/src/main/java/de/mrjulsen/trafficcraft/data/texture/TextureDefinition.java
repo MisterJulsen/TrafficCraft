@@ -9,13 +9,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 
 import java.nio.ByteBuffer;
 import java.util.Optional;
 
-public record TextureDefinition<M>(TextureType<M> type, M meta, Source source, ResourceLocation decoder) {
-
-    public static final Codec<TextureDefinition<?>> CODEC = TextureType.CODEC.dispatch(TextureDefinition::type, TextureType::getCodec);
+public record TextureDefinition<M>(TextureType<M> type, M meta, Source source) {
 
     @SuppressWarnings("unchecked")
     public <T> Optional<T> meta(TextureType<T> type) {
@@ -23,20 +25,36 @@ public record TextureDefinition<M>(TextureType<M> type, M meta, Source source, R
     }
 
     public CompoundTag toNbt() {
-        Tag tag = CODEC.encodeStart(NbtOps.INSTANCE, this).getOrThrow(false, e -> TrafficCraft.LOGGER.error("Failed to encode texture definition: {}", e));
+        Tag tag = type.getCodec().encodeStart(NbtOps.INSTANCE, this).getOrThrow(false, e -> TrafficCraft.LOGGER.error("Failed to encode texture definition: {}", e));
         return (CompoundTag) tag;
     }
 
-    public static Optional<TextureDefinition<?>> fromNbt(CompoundTag tag) {
-        return CODEC.parse(NbtOps.INSTANCE, tag).resultOrPartial(e -> TrafficCraft.LOGGER.error("Failed to decode texture definition: {}", e));
+    public static <M> Optional<TextureDefinition<M>> fromNbt(TextureType<M> type, CompoundTag tag) {
+        return type.getCodec().parse(NbtOps.INSTANCE, tag).resultOrPartial(e -> TrafficCraft.LOGGER.error("Failed to decode texture definition: {}", e));
     }
 
-    static <M> Codec<TextureDefinition<M>> codec(TextureType<M> type, MapCodec<M> metaCodec, ResourceLocation defaultDecoder) {
+    public static <M> Optional<M> meta(LevelAccessor level, ResourceKey<M> key) {
+        if (key.id() instanceof ResourceId.BuiltIn b) {
+            return level.registryAccess()
+                    .registry(key.type().getRegistryKey())
+                    .map(r -> r.get(b.location()))
+                    .map(TextureDefinition::meta);
+        } else if (key.id() instanceof ResourceId.Custom c && level instanceof ServerLevel sl) {
+            return serverCustom(sl.getServer(), key.type(), c);
+        }
+        return Optional.empty();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <M> Optional<M> serverCustom(MinecraftServer server, TextureType<M> type, ResourceId.Custom id) {
+        return CustomTextures.load(server, type, id).map(s -> s.definition().meta());
+    }
+
+    static <M> Codec<TextureDefinition<M>> codec(TextureType<M> type, MapCodec<M> metaCodec) {
         return RecordCodecBuilder.create(instance -> instance.group(
                 metaCodec.forGetter(TextureDefinition::meta),
-                Source.CODEC.forGetter(TextureDefinition::source),
-                ResourceLocation.CODEC.optionalFieldOf("decoder", defaultDecoder).forGetter(TextureDefinition::decoder)
-        ).apply(instance, (meta, source, decoder) -> new TextureDefinition<>(type, meta, source, decoder)));
+                Source.CODEC.forGetter(TextureDefinition::source)
+        ).apply(instance, (meta, source) -> new TextureDefinition<>(type, meta, source)));
     }
 
 
@@ -49,7 +67,7 @@ public record TextureDefinition<M>(TextureType<M> type, M meta, Source source, R
 
     public sealed interface Source {
 
-        MapCodec<Source> CODEC = Codec.mapEither(ResourceLocation.CODEC.fieldOf("texture"), Embedded.CODEC.fieldOf("embedded")).xmap(
+        MapCodec<Source> CODEC = Codec.mapEither(ResourceLocation.CODEC.fieldOf("asset_id"), Embedded.CODEC.fieldOf("texture_data")).xmap(
                 either -> either.map(Resource::new, embedded -> embedded),
                 source -> source instanceof Resource resource ? Either.left(resource.location()) : Either.right((Embedded) source)
         );

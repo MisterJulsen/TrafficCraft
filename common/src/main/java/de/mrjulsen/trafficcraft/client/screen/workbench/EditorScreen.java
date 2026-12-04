@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import de.mrjulsen.trafficcraft.TrafficCraft;
+import de.mrjulsen.trafficcraft.z.TrafficSignDefinition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
@@ -36,7 +37,7 @@ import de.mrjulsen.trafficcraft.client.widgets.trafficlight.OptionsPanel;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
 import de.mrjulsen.trafficcraft.data.texture.Registries;
 import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
-import de.mrjulsen.trafficcraft.data.texture.TextureId;
+import de.mrjulsen.trafficcraft.data.texture.ResourceId;
 import de.mrjulsen.trafficcraft.data.texture.TextureNetwork;
 import de.mrjulsen.trafficcraft.item.ColorPaletteItem;
 import de.mrjulsen.trafficcraft.network.packets.cts.ColorPaletteItemPacket;
@@ -259,9 +260,9 @@ public class EditorScreen extends DLGuiComponent {
     }
 
     private void saveTexture(NativeImage image, String name) throws IOException {
-        Registries.TrafficSign meta = new Registries.TrafficSign(Optional.of(shape.getModelLocation()), name, "", "", Optional.empty());
+        TrafficSignDefinition meta = new TrafficSignDefinition(Optional.of(shape.getModelLocation()), TextUtils.text(name), TextUtils.empty(), "", false);
         TextureDefinition.Source source = new TextureDefinition.Source.Embedded(image.asByteArray(), image.getWidth(), image.getHeight());
-        TextureDefinition<?> definition = new TextureDefinition<>(Registries.TRAFFIC_SIGN, meta, source, new ResourceLocation(TrafficCraft.MOD_ID, "argb"));
+        TextureDefinition<?> definition = new TextureDefinition<>(Registries.TRAFFIC_SIGN, meta, source);
 
         TextureNetwork.save(definition).thenAcceptAsync(id -> {
             if (id.isPresent()) {
@@ -272,7 +273,7 @@ public class EditorScreen extends DLGuiComponent {
         }, Minecraft.getInstance());
     }
 
-    private void addToCatalogue(TextureId id, String name) {
+    private void addToCatalogue(ResourceId id, String name) {
         ModNetworkManager.UPDATE_TRAFFIC_SIGN_PATTERN.send(
                 NetworkDirection.toServer(),
                 new TrafficSignPatternPacket.Request(new NamedTextureKey(id, name), editIndex),

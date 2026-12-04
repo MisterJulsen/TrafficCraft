@@ -34,9 +34,9 @@ import de.mrjulsen.trafficcraft.block.data.TrafficSignCategory;
 import de.mrjulsen.trafficcraft.client.ModGuiIcons;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
 import de.mrjulsen.trafficcraft.data.texture.Registries;
+import de.mrjulsen.trafficcraft.data.texture.ResourceKey;
 import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
-import de.mrjulsen.trafficcraft.data.texture.TextureId;
-import de.mrjulsen.trafficcraft.data.texture.client.BuiltInTextureLoader;
+import de.mrjulsen.trafficcraft.data.texture.ResourceId;
 import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
 import de.mrjulsen.trafficcraft.data.texture.client.spec.DefinedSpec;
 import de.mrjulsen.trafficcraft.item.CreativePatternCatalogueItem;
@@ -45,6 +45,7 @@ import de.mrjulsen.trafficcraft.network.packets.cts.CreativePatternCataloguePack
 import de.mrjulsen.trafficcraft.network.packets.cts.PatternCatalogueIndexPacket;
 import de.mrjulsen.trafficcraft.registry.ModNetworkManager;
 import de.mrjulsen.trafficcraft.util.NaturalOrderComparator;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -84,7 +85,7 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
     private final DLPanel leftBookmarksPanel;
     private final DLPanel rightBookmarksPanel;
 
-    private final Map<TrafficSignCategory, List<TextureId.BuiltIn>> signsByCategory;
+    private final Map<TrafficSignCategory, List<ResourceId.BuiltIn>> signsByCategory;
     private TrafficSignCategory selectedCategory = null;
 
     private final ItemStack stack;
@@ -104,10 +105,10 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
         this.stack = stack;
         this.creative = stack.getItem() instanceof CreativePatternCatalogueItem;
 
-        this.signsByCategory = BuiltInTextureLoader.INSTANCE.getAll(Registries.TRAFFIC_SIGN).entrySet().stream()
+        this.signsByCategory = Registries.TRAFFIC_SIGN.getRegistry2(Minecraft.getInstance().level.registryAccess()).entrySet().stream()
                 .collect(Collectors.groupingBy(
-                        x -> TrafficSignCategory.getByName(x.getValue().category()).orElse(TrafficSignCategory.MISC),
-                        Collectors.mapping(Map.Entry::getKey, Collectors.toList())));
+                        x -> TrafficSignCategory.getByName(x.getValue().meta().category()).orElse(TrafficSignCategory.MISC),
+                        Collectors.mapping(e -> new ResourceId.BuiltIn(e.getKey().location()), Collectors.toList())));
 
         groupPatterns = addComponent(new DLPanel(width() / 2 - (ICON_BUTTON_WIDTH * MAX_ENTRIES_IN_ROW + 2) / 2 - 6, HEIGHT - TEXTURE_HEIGHT + 20, ICON_BUTTON_WIDTH * MAX_ENTRIES_IN_ROW + 2, ICON_BUTTON_WIDTH * MAX_ROWS + 2));
         groupPatterns.inputConsumptionPolicy.set(c -> c != ConsumptionType.SCROLL);
@@ -190,12 +191,12 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
     }
 
     private void loadBuiltInTextures() {
-        List<TextureId.BuiltIn> keys = new ArrayList<>(signsByCategory.getOrDefault(selectedCategory, List.of()));
+        List<ResourceId.BuiltIn> keys = new ArrayList<>(signsByCategory.getOrDefault(selectedCategory, List.of()));
         keys.sort(Comparator.comparing(x -> x.location().getPath(), new NaturalOrderComparator()));
 
-        for (TextureId.BuiltIn key : keys) {
+        for (ResourceId.BuiltIn key : keys) {
             final TrafficSignCategory cat = selectedCategory;
-            final TextureDefinition<?> definition = BuiltInTextureLoader.INSTANCE.get(key).orElse(null);
+            final TextureDefinition<?> definition = Registries.TRAFFIC_SIGN.getRegistry(Minecraft.getInstance().level.registryAccess()).get(key.location());
             if (definition == null) {
                 continue;
             }
@@ -207,7 +208,7 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
             textureBtn.iconAlignment.set(ETextAlignment.CENTER);
             textureBtn.inputConsumptionPolicy.set(c -> c != ConsumptionType.SCROLL);
             definition.meta(Registries.TRAFFIC_SIGN).ifPresent(signData -> {
-                textureBtn.tooltip.set(new DLTooltip(List.of(TextUtils.translate(signData.name())), 200));
+                textureBtn.tooltip.set(new DLTooltip(List.of(signData.name()), 200));
             });
             textureBtn.addEventListener(DLGuiStandardEvents.RenderEvent.class, (s, e) -> {
                 if (e.layer() == RenderLayer.MAIN) {
@@ -301,8 +302,8 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
         GuiUtils.drawString(graphics, graphics.defaultFont(), width() / 2, 0, title, DragonLib.VANILLA_BUTTON_ACTIVE_FONT_COLOR, ETextAlignment.CENTER, true);
     }
 
-    private boolean drawSign(DLGuiGraphics graphics, TextureId id, int x, int y, int w, int h) {
-        TextureCache.TextureInstance texture = textures.get(new DefinedSpec(id));
+    private boolean drawSign(DLGuiGraphics graphics, ResourceId id, int x, int y, int w, int h) {
+        TextureCache.TextureInstance texture = textures.get(new DefinedSpec(new ResourceKey<>(Registries.TRAFFIC_SIGN, id)));
         if (texture.state() != TextureCache.State.READY) {
             return false;
         }

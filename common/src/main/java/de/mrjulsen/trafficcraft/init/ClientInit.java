@@ -86,6 +86,9 @@ public class ClientInit {
 
     @SuppressWarnings("unchecked")
     public static void init() {
+        //ClientRegistries.init();
+        //TextureCache.init();
+        // TODO Replaces the two lines above once everything uses the new texture system.
         ClientRegistries.init();
         TextureCache.init();
 

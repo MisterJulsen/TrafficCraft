@@ -47,7 +47,7 @@ public final class VoxelShapeRotator {
 
     /**
      * Rotates around the X axis (pitch).
-     * Positive angle tilts the top of the shape toward SOUTH (away from viewer).
+     * Positive angle tilts the top of the voxelShape toward SOUTH (away from viewer).
      */
     public static VoxelShape rotateX(VoxelShape shape, float pitchDeg, Vec3 pivot) {
         double angle = normalizeAngle(pitchDeg);
@@ -64,7 +64,7 @@ public final class VoxelShapeRotator {
 
     /**
      * Rotates around the Z axis (roll).
-     * Positive angle tilts the top of the shape toward EAST (right).
+     * Positive angle tilts the top of the voxelShape toward EAST (right).
      */
     public static VoxelShape rotateZ(VoxelShape shape, float rollDeg, Vec3 pivot) {
         double angle = normalizeAngle(rollDeg);

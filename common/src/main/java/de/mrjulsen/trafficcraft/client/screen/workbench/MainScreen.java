@@ -28,6 +28,7 @@ import de.mrjulsen.trafficcraft.client.screen.TrafficSignWorkbenchWindow;
 import de.mrjulsen.trafficcraft.client.widgets.trafficlight.OptionsPanel;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
 import de.mrjulsen.trafficcraft.data.texture.Registries;
+import de.mrjulsen.trafficcraft.data.texture.ResourceKey;
 import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
 import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
 import de.mrjulsen.trafficcraft.data.texture.client.decoder.TextureDecoder;
@@ -36,6 +37,7 @@ import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
 import de.mrjulsen.trafficcraft.network.packets.cts.PatternCatalogueDeletePacket;
 import de.mrjulsen.trafficcraft.network.packets.cts.PatternCatalogueIndexPacketGui;
 import de.mrjulsen.trafficcraft.registry.ModNetworkManager;
+import de.mrjulsen.trafficcraft.z.TrafficSignDefinition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -156,7 +158,7 @@ public class MainScreen extends DLGuiComponent {
             return;
         }
         int index = PatternCatalogueItem.getSelectedIndex(win.getMenu().patternSlot.getItem());
-        TextureCache.INSTANCE.definition(pattern.textureKey()).thenAcceptAsync(definition -> {
+        TextureCache.INSTANCE.definition(new ResourceKey<>(Registries.TRAFFIC_SIGN, pattern.textureKey())).thenAcceptAsync(definition -> {
             // The screen may have been left while the definition was loading.
             if (!closed && pattern.equals(preview)) {
                 definition.ifPresent(x -> openEditor(x, pattern.name(), index));
@@ -166,7 +168,7 @@ public class MainScreen extends DLGuiComponent {
 
     private void openEditor(TextureDefinition<?> definition, String name, int index) {
         TrafficSignShape shape = definition.meta(Registries.TRAFFIC_SIGN)
-                .flatMap(Registries.TrafficSign::model)
+                .flatMap(TrafficSignDefinition::shapeId)
                 .flatMap(TrafficSignShape::getShapeByModel)
                 .orElse(TrafficSignShape.MISC);
 
@@ -205,7 +207,7 @@ public class MainScreen extends DLGuiComponent {
         NamedTextureKey preview = this.preview;
         String label = "";
         if (preview != null) {
-            TextureCache.TextureInstance texture = textures.get(new DefinedSpec(preview.textureKey()));
+            TextureCache.TextureInstance texture = textures.get(new DefinedSpec(new ResourceKey(Registries.TRAFFIC_SIGN, preview.textureKey())));
             GuiUtils.drawTexture(texture.location(), graphics, width() / 2 - 50, 40, 100, 100, 0, 0, 1, 1, TextureFillMode.STRETCH, 1, 1);
         } else {
             label = emptyPattern.getString();

@@ -1,5 +1,6 @@
 package de.mrjulsen.trafficcraft;
 
+import de.mrjulsen.trafficcraft.data.texture.Registries;
 import de.mrjulsen.trafficcraft.registry.*;
 import org.slf4j.Logger;
 
@@ -7,7 +8,6 @@ import com.mojang.logging.LogUtils;
 
 import de.mrjulsen.trafficcraft.client.screen.menu.ModMenuTypes;
 import de.mrjulsen.trafficcraft.data.AgingManager;
-import de.mrjulsen.trafficcraft.data.texture.Registries;
 import de.mrjulsen.trafficcraft.data.texture.TextureNetwork;
 import de.mrjulsen.trafficcraft.init.ClientInitWrapper;
 import de.mrjulsen.trafficcraft.init.ServerInit;
@@ -27,6 +27,16 @@ public final class TrafficCraft {
             AgingManager.init();
         }
 
+        /*
+        PlayerEvent.PLAYER_JOIN.register(player -> {
+            Registry<TextureDefinition<?>> registry = Registries.TRAFFIC_SIGN.getRegistry(player.level().registryAccess());
+            for (var v : registry.entrySet()) {
+                System.out.println("REGISTRERED: " + v.getKey().location() + ", " + v.getValue().source() + ", " + v.getValue());
+            }
+        });
+
+         */
+
         ModBlocks.register();
         ModItems.register();
         ModBlockEntities.register();
@@ -37,10 +47,16 @@ public final class TrafficCraft {
         ModItemTags.init();
         ModBlockTags.init();
         ModRegistries.init();
-        Registries.init();
+
+        //TextureNetwork.init(TextureNetwork::canSave);
+        // TODO Replaces the line above once everything uses the new texture system.
         TextureNetwork.init(TextureNetwork::canSave);
 
+        Registries.init();
         //ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ModCommonConfig.SPEC, MOD_ID + "-common.toml");
         CrossPlatform.registerConfig();
+
+
+        //ReloadListenerRegistry.register(PackType.SERVER_DATA, TrafficSignLoader.INSTANCE);
     }
 }
