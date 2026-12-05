@@ -34,19 +34,15 @@ public final class TextureType<M> {
         return Collections.unmodifiableMap(registry);
     }
 
-
-
-
-
     private final ResourceLocation id;
-    private final Codec<TextureDefinition<M>> codec;
-    private final ResourceKey<Registry<TextureDefinition<M>>> registryKey;
+    private final Codec<TextureAsset<M>> codec;
+    private final ResourceKey<Registry<TextureAsset<M>>> registryKey;
     private final TextureDecoder decoder;
 
     private TextureType(ResourceLocation id, MapCodec<M> metaCodec, TextureDecoder decoder) {
         this.id = id;
         this.decoder = decoder;
-        this.codec = TextureDefinition.codec(this, metaCodec);
+        this.codec = TextureAsset.codec(this, metaCodec);
         this.registryKey = ResourceKey.createRegistryKey(id);
     }
 
@@ -54,7 +50,7 @@ public final class TextureType<M> {
         return id;
     }
 
-    public Codec<TextureDefinition<M>> getCodec() {
+    public Codec<TextureAsset<M>> getCodec() {
         return codec;
     }
 
@@ -62,16 +58,11 @@ public final class TextureType<M> {
         return decoder;
     }
 
-    public ResourceKey<Registry<TextureDefinition<M>>> getRegistryKey() {
+    public ResourceKey<Registry<TextureAsset<M>>> getRegistryKey() {
         return registryKey;
     }
 
-    public Registry<TextureDefinition<?>> getRegistry(RegistryAccess access) {
-        return access.registryOrThrow(registryKey);
-    }
-
-
-    public Registry<TextureDefinition<M>> getRegistry2(RegistryAccess access) {
-        return access.registryOrThrow(registryKey);
+    public Optional<Registry<TextureAsset<M>>> registry(RegistryAccess access) {
+        return access.registry(registryKey);
     }
 }

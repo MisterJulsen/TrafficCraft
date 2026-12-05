@@ -6,5 +6,5 @@
 
 package de.mrjulsen.trafficcraft.data.texture;
 
-public record ResourceKey<M>(TextureType<M> type, ResourceId id) {
+public record TextureRef<M>(TextureType<M> type, TextureId id) {
 }

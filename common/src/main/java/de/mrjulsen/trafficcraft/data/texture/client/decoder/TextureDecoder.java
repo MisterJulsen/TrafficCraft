@@ -1,7 +1,7 @@
 package de.mrjulsen.trafficcraft.data.texture.client.decoder;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
+import de.mrjulsen.trafficcraft.data.texture.TextureAsset;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
@@ -29,13 +29,13 @@ public abstract class TextureDecoder {
         return decoder;
     }
 
-    public static NativeImage load(TextureDefinition<?> definition) throws IOException {
-        TextureDecoder decoder = definition.type().getDecoder();
-        if (definition.source() instanceof TextureDefinition.Source.Embedded embedded) {
+    public static NativeImage load(TextureAsset<?> asset) throws IOException {
+        TextureDecoder decoder = asset.type().getDecoder();
+        if (asset.source() instanceof TextureAsset.Source.Embedded embedded) {
             return decoder.decodeEmbedded(embedded.bytes(), embedded.width(), embedded.height());
         }
 
-        ResourceLocation location = ((TextureDefinition.Source.Resource) definition.source()).location();
+        ResourceLocation location = ((TextureAsset.Source.Resource) asset.source()).location();
         try (InputStream stream = Minecraft.getInstance().getResourceManager().open(toTextureFilePath(location))) {
             return decoder.decodeFile(stream.readAllBytes());
         }

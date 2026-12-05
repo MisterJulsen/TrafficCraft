@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import de.mrjulsen.trafficcraft.TrafficCraft;
-import de.mrjulsen.trafficcraft.z.TrafficSignDefinition;
+import de.mrjulsen.trafficcraft.z.TrafficSignMeta;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
@@ -36,8 +36,8 @@ import de.mrjulsen.trafficcraft.client.widgets.trafficlight.OptionButton;
 import de.mrjulsen.trafficcraft.client.widgets.trafficlight.OptionsPanel;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
 import de.mrjulsen.trafficcraft.data.texture.Registries;
-import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
-import de.mrjulsen.trafficcraft.data.texture.ResourceId;
+import de.mrjulsen.trafficcraft.data.texture.TextureAsset;
+import de.mrjulsen.trafficcraft.data.texture.TextureId;
 import de.mrjulsen.trafficcraft.data.texture.TextureNetwork;
 import de.mrjulsen.trafficcraft.item.ColorPaletteItem;
 import de.mrjulsen.trafficcraft.network.packets.cts.ColorPaletteItemPacket;
@@ -260,11 +260,11 @@ public class EditorScreen extends DLGuiComponent {
     }
 
     private void saveTexture(NativeImage image, String name) throws IOException {
-        TrafficSignDefinition meta = new TrafficSignDefinition(Optional.of(shape.getModelLocation()), TextUtils.text(name), TextUtils.empty(), "", false);
-        TextureDefinition.Source source = new TextureDefinition.Source.Embedded(image.asByteArray(), image.getWidth(), image.getHeight());
-        TextureDefinition<?> definition = new TextureDefinition<>(Registries.TRAFFIC_SIGN, meta, source);
+        TrafficSignMeta meta = new TrafficSignMeta(Optional.of(shape.getModelLocation()), TextUtils.text(name), TextUtils.empty(), "", false);
+        TextureAsset.Source source = new TextureAsset.Source.Embedded(image.asByteArray(), image.getWidth(), image.getHeight());
+        TextureAsset<TrafficSignMeta> asset = new TextureAsset<>(Registries.TRAFFIC_SIGN, meta, source);
 
-        TextureNetwork.save(definition).thenAcceptAsync(id -> {
+        TextureNetwork.save(asset).thenAcceptAsync(id -> {
             if (id.isPresent()) {
                 addToCatalogue(id.get(), name);
             } else {
@@ -273,7 +273,7 @@ public class EditorScreen extends DLGuiComponent {
         }, Minecraft.getInstance());
     }
 
-    private void addToCatalogue(ResourceId id, String name) {
+    private void addToCatalogue(TextureId id, String name) {
         ModNetworkManager.UPDATE_TRAFFIC_SIGN_PATTERN.send(
                 NetworkDirection.toServer(),
                 new TrafficSignPatternPacket.Request(new NamedTextureKey(id, name), editIndex),
@@ -284,7 +284,6 @@ public class EditorScreen extends DLGuiComponent {
 
     private void closePage() {
         if (!win.getComponentsOfType(EditorScreen.class, false).contains(this)) {
-            // The editor was left while the texture was being saved.
             return;
         }
         win.clearComponents();

@@ -1,7 +1,6 @@
 package de.mrjulsen.trafficcraft.block.data.attachments;
 
 import com.mojang.math.Axis;
-import de.mrjulsen.mcdragonlib.DragonLib;
 import de.mrjulsen.mcdragonlib.block.DLSyncedBlockEntity;
 import de.mrjulsen.mcdragonlib.client.ber.BERGraphics;
 import de.mrjulsen.mcdragonlib.client.model.ModelContext;
@@ -14,9 +13,9 @@ import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.entity.PostBlockEntity;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
 import de.mrjulsen.trafficcraft.data.texture.Registries;
-import de.mrjulsen.trafficcraft.data.texture.ResourceId;
-import de.mrjulsen.trafficcraft.data.texture.ResourceKey;
-import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
+import de.mrjulsen.trafficcraft.data.texture.TextureAssets;
+import de.mrjulsen.trafficcraft.data.texture.TextureId;
+import de.mrjulsen.trafficcraft.data.texture.TextureRef;
 import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
 import de.mrjulsen.trafficcraft.data.texture.client.spec.DefinedSpec;
 import de.mrjulsen.trafficcraft.data.texture.client.spec.MaskedSpec;
@@ -27,12 +26,11 @@ import de.mrjulsen.trafficcraft.registry.ModRegistries;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
 import de.mrjulsen.trafficcraft.util.Utils;
 import de.mrjulsen.trafficcraft.z.DatapackRegistries;
-import de.mrjulsen.trafficcraft.z.TrafficSignDefinition;
+import de.mrjulsen.trafficcraft.z.TrafficSignMeta;
 import de.mrjulsen.trafficcraft.z.TrafficSignShapeDefinition;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -49,17 +47,24 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Vector3f;
 
+import java.util.Objects;
 import java.util.Optional;
 
 public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSignPostAttachment> {
 
     private static final String NBT_TEXTURE = "SignTexture";
 
-    private static final VoxelShape SHAPE = Block.box(0, 0, 6, 16, 16, 7);
+    private static final VoxelShape DEFAULT_SHAPE = Block.box(0, 0, 6, 16, 16, 7);
 
-    private volatile ResourceId textureKey;
-    private volatile TextureCache.TextureInstance texture;
-    private TextureCache.TextureInstance backTexture;
+    private TextureId textureId;
+
+    private TextureAssets.Handle<TrafficSignMeta> sign;
+    private volatile VoxelShape shape;
+    private boolean removed;
+
+    // Client only
+    private TextureCache.Handle texture;
+    private TextureCache.Handle backTexture;
 
     public TrafficSignPostAttachment(PostAttachmentRegistry.PostAttachmentContext<?> context) {
         super(context);
@@ -70,36 +75,60 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
         return ModRegistries.TRAFFIC_SIGN_POST_ATTACHMENT;
     }
 
-    @Override
-    public Mesh getModel(BlockState state, RandomSource random, ModelContext context) {
-        return getMetadata().flatMap(TrafficSignDefinition::shapeId).map(m -> {
-            Registry<TrafficSignShapeDefinition> shapeRegistry = Minecraft.getInstance().level.registryAccess().registryOrThrow(DatapackRegistries.TRAFFIC_SIGN_SHAPES);
-            TrafficSignShapeDefinition def = shapeRegistry.get(m);
-            return def == null ? null : BasicMesh.fromLocation(def.modelId(), random);
-            //return new BasicMesh();
-        }).orElseGet(BasicMesh::new);
+    public TextureId getTextureId() {
+        return textureId;
     }
 
-    private Optional<TrafficSignDefinition> getMetadata() {
-        ResourceId key = textureKey;
-        if (key == null) {
+    public void setTextureId(TextureId id) {
+        if (!Objects.equals(textureId, id)) {
+            releaseSign();
+            textureId = id;
+            acquireSign();
+        }
+        Utils.doIfType(getBlockEntity(), PostBlockEntity.class, DLSyncedBlockEntity::notifyUpdate);
+    }
+
+    public Optional<TrafficSignMeta> getMeta() {
+        TextureAssets.Handle<TrafficSignMeta> sign = this.sign;
+        return sign == null ? Optional.empty() : sign.meta();
+    }
+
+    private Optional<TrafficSignShapeDefinition> getShapeDefinition() {
+        Level level = getBlockEntity().getLevel();
+        if (level == null) {
             return Optional.empty();
         }
-        return TextureDefinition.meta(DragonLib.getCurrentServer().get().overworld().getLevel(), new ResourceKey<>(Registries.TRAFFIC_SIGN, key));
+        Optional<ResourceLocation> shapeId = getMeta().flatMap(TrafficSignMeta::shapeId);
+        return shapeId.flatMap(id -> level.registryAccess().registry(DatapackRegistries.TRAFFIC_SIGN_SHAPES).flatMap(registry -> registry.getOptional(id)));
+    }
+
+    @Override
+    public Mesh getModel(BlockState state, RandomSource random, ModelContext context) {
+        return getShapeDefinition()
+                .<Mesh>map(def -> BasicMesh.fromLocation(def.modelId(), random))
+                .orElseGet(BasicMesh::new);
     }
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos) {
-        return getMetadata().flatMap(TrafficSignDefinition::shapeId).map(m -> {
-            Registry<TrafficSignShapeDefinition> shapeRegistry = DragonLib.getCurrentServer().get().overworld().getLevel().registryAccess().registryOrThrow(DatapackRegistries.TRAFFIC_SIGN_SHAPES);
-            TrafficSignShapeDefinition def = shapeRegistry.get(m);
-            return def == null ? null : def.voxelShape().map(x -> x.toVoxelShape(6.5d, 7)).orElse(null);
-        }).orElse(SHAPE);
+        VoxelShape shape = this.shape;
+        if (shape == null) {
+            TextureAssets.Handle<TrafficSignMeta> sign = this.sign;
+            if (sign == null || !sign.isLoaded()) {
+                return DEFAULT_SHAPE;
+            }
+            shape = getShapeDefinition()
+                    .flatMap(TrafficSignShapeDefinition::voxelShape)
+                    .map(def -> def.toVoxelShape(6, 7))
+                    .orElse(DEFAULT_SHAPE);
+            this.shape = shape;
+        }
+        return shape;
     }
 
     @Override
     public void renderAdditional(BERGraphics<?> graphics, float partialTick) {
-        TextureCache.TextureInstance tex = getClientTexture();
+        TextureCache.Handle tex = getClientTexture();
 
         if (tex == null || tex.state() != TextureCache.State.READY) {
             return;
@@ -114,9 +143,9 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
         RenderUtils.renderTexture(tex.location(), graphics, new Vector3f(0), 1, 1, 0, 0, 1, 1, getDirection(), DLColor.WHITE, graphics.packedLight(), true);
         graphics.poseStack().popPose();
 
-        if (getMetadata().map(TrafficSignDefinition::drawBackground).orElse(false)) {
+        if (getMeta().map(TrafficSignMeta::drawBackground).orElse(false)) {
             if (backTexture == null || backTexture.isClosed()) {
-                backTexture = TextureCache.INSTANCE.acquire(new MaskedSpec(new DefinedSpec(new ResourceKey<>(Registries.TRAFFIC_SIGN, textureKey)), new PlainSpec(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "block/sign/blank"))));
+                backTexture = TextureCache.INSTANCE.acquire(new MaskedSpec(new DefinedSpec(new TextureRef<>(Registries.TRAFFIC_SIGN, textureId)), new PlainSpec(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "block/sign/blank"))));
             }
             double bz = 9.0d * p - 0.5d;
             graphics.poseStack().pushPose();
@@ -143,7 +172,7 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
                 if (level.isClientSide()) {
                     level.playSound(player, pos, SoundEvents.SLIME_BLOCK_PLACE, SoundSource.BLOCKS, 0.3F, 1.5f);
                 } else {
-                    setTextureKey(pattern.textureKey());
+                    setTextureId(pattern.textureKey());
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -154,6 +183,7 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
 
     @Override
     public void onLoad(Level level, BlockPos pos) {
+        acquireSign();
         if (level.isClientSide()) {
             getClientTexture();
         }
@@ -161,24 +191,40 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
 
     @Override
     public void onRemoved(Level level, BlockPos pos) {
+        removed = true;
+        releaseSign();
         if (level != null && level.isClientSide()) {
             releaseTextures();
         }
     }
 
-    public ResourceId getTextureKey() {
-        return textureKey;
+    private void acquireSign() {
+        Level level = getBlockEntity().getLevel();
+        if (sign != null || removed || textureId == null || level == null) {
+            return;
+        }
+        sign = TextureAssets.of(level).acquire(new TextureRef<>(Registries.TRAFFIC_SIGN, textureId), handle -> {
+            shape = null;
+            if (level.isClientSide()) {
+                updateModel();
+            }
+        });
     }
 
-    public TextureCache.TextureInstance getClientTexture() {
-        if (textureKey == null) {
+    private void releaseSign() {
+        if (sign != null) {
+            sign.close();
+            sign = null;
+        }
+        shape = null;
+    }
+
+    public TextureCache.Handle getClientTexture() {
+        if (textureId == null) {
             return null;
         }
         if (texture == null || texture.isClosed()) {
-            texture = TextureCache.INSTANCE.acquire(new DefinedSpec(new ResourceKey<>(Registries.TRAFFIC_SIGN, textureKey)), tex -> {
-                releaseBackTexture();
-                updateModel();
-            });
+            texture = TextureCache.INSTANCE.acquire(new DefinedSpec(new TextureRef<>(Registries.TRAFFIC_SIGN, textureId)), handle -> releaseBackTexture());
         }
         return texture;
     }
@@ -198,23 +244,26 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
         }
     }
 
-    public void setTextureKey(ResourceId key) {
-        this.textureKey = key;
-        Utils.doIfType(getBlockEntity(), PostBlockEntity.class, DLSyncedBlockEntity::notifyUpdate);
-    }
-
     @Override
     protected CompoundTag saveAdditional() {
         CompoundTag nbt = super.saveAdditional();
-        if (textureKey != null) {
-            nbt.put(NBT_TEXTURE, textureKey.toNbt());
+        if (textureId != null) {
+            nbt.put(NBT_TEXTURE, textureId.toNbt());
         }
         return nbt;
     }
 
     @Override
     protected void loadAdditional(CompoundTag nbt) {
-        this.textureKey = ResourceId.fromNbt(nbt.getCompound(NBT_TEXTURE)).orElse(null);
+        TextureId id = TextureId.fromNbt(nbt.getCompound(NBT_TEXTURE)).orElse(null);
+        if (!Objects.equals(textureId, id)) {
+            boolean inUse = sign != null;
+            releaseSign();
+            textureId = id;
+            if (inUse) {
+                acquireSign();
+            }
+        }
         super.loadAdditional(nbt);
     }
 }

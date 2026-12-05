@@ -10,7 +10,7 @@ import de.mrjulsen.trafficcraft.block.data.TrafficSignShape;
 import de.mrjulsen.trafficcraft.client.screen.menu.TrafficSignWorkbenchMenu;
 import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
 import de.mrjulsen.trafficcraft.registry.ModNetworkManager;
-import de.mrjulsen.trafficcraft.z.TrafficSignDefinition;
+import de.mrjulsen.trafficcraft.z.TrafficSignMeta;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
@@ -25,38 +25,36 @@ import java.util.function.BiPredicate;
 
 public final class TextureNetwork {
 
-    // The old texture system still occupies the names "load_custom_texture" and "save_custom_texture".
     private static final NetworkPacketType.SendAndReceive<NetworkDirection.C2S, Request, Response> LOAD = ModNetworkManager.NETWORK.registerSendAndReceivePacket("load_texture", NetworkDirection.C2S, TextureNetwork::handleLoad, Request::new, Response::new);
     private static final NetworkPacketType.SendAndReceive<NetworkDirection.C2S, Request, Response> SAVE = ModNetworkManager.NETWORK.registerSendAndReceivePacket("save_texture", NetworkDirection.C2S, TextureNetwork::handleSave, Request::new, Response::new);
 
     private static final int MAX_NAME_LENGTH = 20;
 
-    private static BiPredicate<ServerPlayer, TextureDefinition<?>> savePermission = (player, definition) -> false;
+    private static BiPredicate<ServerPlayer, TextureAsset<?>> savePermission = (player, asset) -> false;
 
     private TextureNetwork() {}
 
-    public static void init(BiPredicate<ServerPlayer, TextureDefinition<?>> savePermission) {
+    public static void init(BiPredicate<ServerPlayer, TextureAsset<?>> savePermission) {
         TextureNetwork.savePermission = Objects.requireNonNull(savePermission);
     }
 
-    public static boolean canSave(ServerPlayer player, TextureDefinition<?> definition) {
+    public static boolean canSave(ServerPlayer player, TextureAsset<?> asset) {
         return true;
         /*
         return player.containerMenu instanceof TrafficSignWorkbenchMenu menu
                 && menu.patternSlot.getItem().getItem() instanceof PatternCatalogueItem
-                && definition.meta(Registries.TRAFFIC_SIGN).filter(TextureNetwork::isValidSign).isPresent();
+                && asset.type() == Registries.TRAFFIC_SIGN && isValidSign((TrafficSignMeta) asset.meta());
 
          */
     }
 
-    private static boolean isValidSign(TrafficSignDefinition sign) {
+    private static boolean isValidSign(TrafficSignMeta sign) {
         return isPlainText(sign.name(), MAX_NAME_LENGTH)
                 && isPlainText(sign.description(), 0)
                 && sign.category().isEmpty()
                 && sign.shapeId().flatMap(TrafficSignShape::getShapeByModel).isPresent();
     }
 
-    // Players must not be able to store components with e.g. click events.
     private static boolean isPlainText(Component text, int maxLength) {
         return (text.getContents() == ComponentContents.EMPTY || text.getContents() instanceof LiteralContents)
                 && text.getSiblings().isEmpty()
@@ -64,12 +62,12 @@ public final class TextureNetwork {
                 && text.getString().length() <= maxLength;
     }
 
-    public static <M> CompletableFuture<Optional<TextureDefinition<?>>> load(TextureType<M> type, ResourceId.Custom id) {
-        return send(LOAD, type, id.toNbt()).thenApply(response -> response.isEmpty() ? Optional.empty() : TextureDefinition.fromNbt(type, response).map(definition -> definition));
+    public static <M> CompletableFuture<Optional<TextureAsset<M>>> load(TextureType<M> type, TextureId.Custom id) {
+        return send(LOAD, type, id.toNbt()).thenApply(response -> response.isEmpty() ? Optional.empty() : TextureAsset.fromNbt(type, response));
     }
 
-    public static CompletableFuture<Optional<ResourceId.Custom>> save(TextureDefinition<?> definition) {
-        return send(SAVE, definition.type(), definition.toNbt()).thenApply(TextureNetwork::customId);
+    public static CompletableFuture<Optional<TextureId.Custom>> save(TextureAsset<?> asset) {
+        return send(SAVE, asset.type(), asset.toNbt()).thenApply(TextureNetwork::customId);
     }
 
     private static CompletableFuture<CompoundTag> send(NetworkPacketType.SendAndReceive<NetworkDirection.C2S, Request, Response> packet, TextureType<?> type, CompoundTag content) {
@@ -83,26 +81,26 @@ public final class TextureNetwork {
 
     private static Response handleLoad(Request request, NetworkPacketContext context) {
         Optional<TextureType<?>> type = request.type();
-        Optional<ResourceId.Custom> id = customId(request.content);
+        Optional<TextureId.Custom> id = customId(request.content);
         if (type.isEmpty() || id.isEmpty()) {
             return new Response(new CompoundTag());
         }
         return new Response(CustomTextures.load(Objects.requireNonNull(context.getPlayer().getServer()), type.get(), id.get())
-                .map(stored -> stored.definition().toNbt())
+                .map(stored -> stored.asset().toNbt())
                 .orElseGet(CompoundTag::new));
     }
 
     private static Response handleSave(Request request, NetworkPacketContext context) {
         ServerPlayer player = (ServerPlayer) context.getPlayer();
-        Optional<? extends TextureDefinition<?>> definition = request.type().flatMap(type -> TextureDefinition.fromNbt(type, request.content));
-        if (definition.isEmpty()) {
+        Optional<? extends TextureAsset<?>> asset = request.type().flatMap(type -> TextureAsset.fromNbt(type, request.content));
+        if (asset.isEmpty()) {
             return new Response(new CompoundTag());
         }
         // Packet handlers do not run on the server thread.
         return context.queueResult(() -> {
-            if (savePermission.test(player, definition.get())) {
+            if (savePermission.test(player, asset.get())) {
                 try {
-                    return new Response(CustomTextures.save(player.server, definition.get(), player.getUUID()).toNbt());
+                    return new Response(CustomTextures.save(player.server, asset.get(), player.getUUID()).toNbt());
                 } catch (Exception e) {
                     TrafficCraft.LOGGER.error("Failed to save custom texture of player {}.", player.getUUID(), e);
                 }
@@ -111,8 +109,8 @@ public final class TextureNetwork {
         });
     }
 
-    private static Optional<ResourceId.Custom> customId(CompoundTag tag) {
-        return ResourceId.fromNbt(tag).flatMap(id -> id instanceof ResourceId.Custom custom ? Optional.of(custom) : Optional.empty());
+    private static Optional<TextureId.Custom> customId(CompoundTag tag) {
+        return TextureId.fromNbt(tag).flatMap(id -> id instanceof TextureId.Custom custom ? Optional.of(custom) : Optional.empty());
     }
 
     public static final class Request extends NetworkPacketData {

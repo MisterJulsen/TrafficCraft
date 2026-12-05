@@ -34,7 +34,7 @@ public record TrafficSignShapeDefinition(ResourceLocation modelId, Optional<Reso
 
             public static final Codec<Shape> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     VEC2_CODEC.fieldOf("from").forGetter(Shape::from),
-                    VEC2_CODEC.fieldOf("to").forGetter(Shape::from)
+                    VEC2_CODEC.fieldOf("to").forGetter(Shape::to)
             ).apply(instance, Shape::new));
         }
 

@@ -6,14 +6,14 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Optional;
 import java.util.UUID;
 
-public sealed interface ResourceId {
+public sealed interface TextureId {
 
     String NBT_BUILT_IN = "BuiltIn";
     String NBT_CUSTOM = "Custom";
 
-    record BuiltIn(ResourceLocation location) implements ResourceId {}
+    record BuiltIn(ResourceLocation location) implements TextureId {}
 
-    record Custom(UUID uuid) implements ResourceId {}
+    record Custom(UUID uuid) implements TextureId {}
 
     default CompoundTag toNbt() {
         CompoundTag tag = new CompoundTag();
@@ -25,7 +25,7 @@ public sealed interface ResourceId {
         return tag;
     }
 
-    static Optional<ResourceId> fromNbt(CompoundTag tag) {
+    static Optional<TextureId> fromNbt(CompoundTag tag) {
         if (tag.hasUUID(NBT_CUSTOM)) {
             return Optional.of(new Custom(tag.getUUID(NBT_CUSTOM)));
         }

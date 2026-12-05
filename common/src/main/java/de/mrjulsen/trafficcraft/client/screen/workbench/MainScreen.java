@@ -28,8 +28,9 @@ import de.mrjulsen.trafficcraft.client.screen.TrafficSignWorkbenchWindow;
 import de.mrjulsen.trafficcraft.client.widgets.trafficlight.OptionsPanel;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
 import de.mrjulsen.trafficcraft.data.texture.Registries;
-import de.mrjulsen.trafficcraft.data.texture.ResourceKey;
-import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
+import de.mrjulsen.trafficcraft.data.texture.TextureAsset;
+import de.mrjulsen.trafficcraft.data.texture.TextureRef;
+import de.mrjulsen.trafficcraft.data.texture.client.ClientTextureAssets;
 import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
 import de.mrjulsen.trafficcraft.data.texture.client.decoder.TextureDecoder;
 import de.mrjulsen.trafficcraft.data.texture.client.spec.DefinedSpec;
@@ -37,7 +38,7 @@ import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
 import de.mrjulsen.trafficcraft.network.packets.cts.PatternCatalogueDeletePacket;
 import de.mrjulsen.trafficcraft.network.packets.cts.PatternCatalogueIndexPacketGui;
 import de.mrjulsen.trafficcraft.registry.ModNetworkManager;
-import de.mrjulsen.trafficcraft.z.TrafficSignDefinition;
+import de.mrjulsen.trafficcraft.z.TrafficSignMeta;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -54,7 +55,6 @@ public class MainScreen extends DLGuiComponent {
     
     private final TrafficSignWorkbenchWindow win;
 
-    // Updated by network responses, which do not run on the render thread.
     private volatile NamedTextureKey preview;
     private final TextureCache.Scope textures = new TextureCache.Scope();
     private boolean closed;
@@ -158,21 +158,19 @@ public class MainScreen extends DLGuiComponent {
             return;
         }
         int index = PatternCatalogueItem.getSelectedIndex(win.getMenu().patternSlot.getItem());
-        TextureCache.INSTANCE.definition(new ResourceKey<>(Registries.TRAFFIC_SIGN, pattern.textureKey())).thenAcceptAsync(definition -> {
-            // The screen may have been left while the definition was loading.
+        ClientTextureAssets.INSTANCE.request(new TextureRef<>(Registries.TRAFFIC_SIGN, pattern.textureKey())).thenAcceptAsync(asset -> {
             if (!closed && pattern.equals(preview)) {
-                definition.ifPresent(x -> openEditor(x, pattern.name(), index));
+                asset.ifPresent(x -> openEditor(x, pattern.name(), index));
             }
         }, Minecraft.getInstance());
     }
 
-    private void openEditor(TextureDefinition<?> definition, String name, int index) {
-        TrafficSignShape shape = definition.meta(Registries.TRAFFIC_SIGN)
-                .flatMap(TrafficSignDefinition::shapeId)
+    private void openEditor(TextureAsset<TrafficSignMeta> asset, String name, int index) {
+        TrafficSignShape shape = asset.meta().shapeId()
                 .flatMap(TrafficSignShape::getShapeByModel)
                 .orElse(TrafficSignShape.MISC);
 
-        try (NativeImage image = TextureDecoder.load(definition)) {
+        try (NativeImage image = TextureDecoder.load(asset)) {
             if (image.getWidth() != TrafficSignShape.MAX_WIDTH || image.getHeight() != TrafficSignShape.MAX_HEIGHT) {
                 TrafficCraft.LOGGER.warn("Cannot edit textures with a size of {}x{}.", image.getWidth(), image.getHeight());
                 return;
@@ -186,7 +184,6 @@ public class MainScreen extends DLGuiComponent {
         }
     }
 
-    /** Must be called before this component is removed, because removed components are not closed automatically. */
     public void closeTextures() {
         closed = true;
         textures.close();
@@ -207,7 +204,7 @@ public class MainScreen extends DLGuiComponent {
         NamedTextureKey preview = this.preview;
         String label = "";
         if (preview != null) {
-            TextureCache.TextureInstance texture = textures.get(new DefinedSpec(new ResourceKey(Registries.TRAFFIC_SIGN, preview.textureKey())));
+            TextureCache.Handle texture = textures.get(new DefinedSpec(new TextureRef<>(Registries.TRAFFIC_SIGN, preview.textureKey())));
             GuiUtils.drawTexture(texture.location(), graphics, width() / 2 - 50, 40, 100, 100, 0, 0, 1, 1, TextureFillMode.STRETCH, 1, 1);
         } else {
             label = emptyPattern.getString();

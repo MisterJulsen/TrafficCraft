@@ -1,22 +1,20 @@
 package de.mrjulsen.trafficcraft.data.texture.client;
 
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
 import com.mojang.blaze3d.platform.NativeImage;
 import de.mrjulsen.trafficcraft.TrafficCraft;
-import de.mrjulsen.trafficcraft.data.texture.*;
+import de.mrjulsen.trafficcraft.data.texture.TextureAsset;
+import de.mrjulsen.trafficcraft.data.texture.TextureAssets;
+import de.mrjulsen.trafficcraft.data.texture.TextureRef;
 import de.mrjulsen.trafficcraft.data.texture.client.spec.ITextureSpec;
 import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.registry.ReloadListenerRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 
 import java.io.IOException;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 public final class TextureCache {
@@ -27,9 +25,8 @@ public final class TextureCache {
 
     private static final ResourceLocation EMPTY_LOCATION = new ResourceLocation(TrafficCraft.MOD_ID, "dynamic_texture/empty");
 
-    private final Map<ITextureSpec, Entry> entries = new HashMap<>();
-    private final Cache<ResourceId.Custom, CompletableFuture<Optional<TextureDefinition<?>>>> customDefinitions = CacheBuilder.newBuilder().weakValues().build();
-    private long nextResourceId;
+    private final Map<ITextureSpec, CompiledTexture> textures = new HashMap<>();
+    private long nextTextureId;
     private boolean emptyRegistered;
 
     private TextureCache() {}
@@ -39,66 +36,48 @@ public final class TextureCache {
         ClientPlayerEvent.CLIENT_PLAYER_QUIT.register(player -> Minecraft.getInstance().execute(INSTANCE::clear));
     }
 
-    public TextureInstance acquire(ITextureSpec spec) {
-        return acquire(spec, $ -> {});
+    public Handle acquire(ITextureSpec spec) {
+        return acquire(spec, handle -> {});
     }
 
-    public TextureInstance acquire(ITextureSpec spec, Consumer<TextureInstance> onUpdate) {
+    public Handle acquire(ITextureSpec spec, Consumer<Handle> onUpdate) {
         requireRenderThread();
         if (!emptyRegistered) {
             Minecraft.getInstance().getTextureManager().register(EMPTY_LOCATION, new DynamicTexture(new NativeImage(1, 1, true)));
             emptyRegistered = true;
         }
 
-        Entry entry = entries.computeIfAbsent(spec, Entry::new);
-        TextureInstance textureInstance = new TextureInstance(entry, onUpdate);
-        entry.textureInstances.add(textureInstance);
-        if (entry.state == State.READY) {
-            onUpdate.accept(textureInstance);
-        } else if (!entry.loading) {
-            entry.load();
-        }
-        return textureInstance;
-    }
-
-    public CompletableFuture<Optional<TextureDefinition<?>>> definition(ResourceKey<?> key) {
-        requireRenderThread();
-        if (key.id() instanceof ResourceId.BuiltIn builtIn) {
-            Registry<TextureDefinition<?>> reg = key.type().getRegistry(Minecraft.getInstance().getConnection().registryAccess());
-            return CompletableFuture.completedFuture(reg.getOptional(builtIn.location()));
+        CompiledTexture texture = textures.get(spec);
+        boolean created = texture == null;
+        if (created) {
+            texture = new CompiledTexture(spec);
+            textures.put(spec, texture);
         }
 
-
-        ResourceId.Custom custom = (ResourceId.Custom)key.id();
-        CompletableFuture<Optional<TextureDefinition<?>>> cached = customDefinitions.getIfPresent(custom);
-        if (cached != null) return cached;
-
-        CompletableFuture<Optional<TextureDefinition<?>>> future = TextureNetwork.load(key.type(), custom).exceptionally(e -> {
-            TrafficCraft.LOGGER.error("Failed to request custom texture {}.", custom.uuid(), e);
-            return Optional.empty();
-        });
-        customDefinitions.put(custom, future);
-        future.thenAccept(result -> {
-            if (result.isEmpty()) customDefinitions.asMap().remove(custom, future);
-        });
-        return future;
+        Handle handle = new Handle(texture, onUpdate);
+        texture.handles.add(handle);
+        if (created) {
+            texture.load();
+        } else if (texture.state != State.LOADING) {
+            onUpdate.accept(handle);
+        }
+        return handle;
     }
 
     public void reload() {
         requireRenderThread();
-        List.copyOf(entries.values()).forEach(Entry::load);
+        List.copyOf(textures.values()).forEach(CompiledTexture::compile);
     }
 
     public void clear() {
         requireRenderThread();
-        List<Entry> all = List.copyOf(entries.values());
-        entries.clear();
-        customDefinitions.invalidateAll();
-        all.forEach(Entry::unload);
+        List<CompiledTexture> all = List.copyOf(textures.values());
+        textures.clear();
+        all.forEach(CompiledTexture::unload);
     }
 
     public int size() {
-        return entries.size();
+        return textures.size();
     }
 
     private static void requireRenderThread() {
@@ -107,111 +86,104 @@ public final class TextureCache {
         }
     }
 
-    public static final class TextureInstance implements AutoCloseable {
+    public static final class Handle implements AutoCloseable {
 
-        private final Entry entry;
-        private final Consumer<TextureInstance> onUpdate;
+        private final CompiledTexture texture;
+        private final Consumer<Handle> onUpdate;
         private volatile boolean closed;
 
-        private TextureInstance(Entry entry, Consumer<TextureInstance> onUpdate) {
-            this.entry = entry;
+        private Handle(CompiledTexture texture, Consumer<Handle> onUpdate) {
+            this.texture = texture;
             this.onUpdate = onUpdate;
         }
 
         public ResourceLocation location() {
-            ResourceLocation location = entry.location;
+            ResourceLocation location = texture.location;
             return closed || location == null ? EMPTY_LOCATION : location;
         }
 
         public State state() {
-            return entry.state;
+            return texture.state;
         }
 
         public boolean isClosed() {
             return closed;
         }
 
-        public <M> Optional<M> meta(ResourceKey<M> id) {
-            TextureDefinition<?> definition = entry.definitions.get(id);
-            return definition == null ? Optional.empty() : definition.meta(id.type());
-        }
-
         @Override
         public void close() {
+            if (closed) {
+                return;
+            }
             closed = true;
-            Minecraft.getInstance().execute(() -> entry.remove(this));
+            Minecraft.getInstance().execute(() -> texture.release(this));
         }
     }
 
     public static final class Scope implements AutoCloseable {
 
-        private final Map<ITextureSpec, TextureInstance> instances = new HashMap<>();
-        private final Consumer<TextureInstance> onUpdate;
+        private final Map<ITextureSpec, Handle> handles = new HashMap<>();
+        private final Consumer<Handle> onUpdate;
 
         public Scope() {
-            this(textureInstance -> {});
+            this(handle -> {});
         }
 
-        public Scope(Consumer<TextureInstance> onUpdate) {
+        public Scope(Consumer<Handle> onUpdate) {
             this.onUpdate = onUpdate;
         }
 
-        public TextureInstance get(ITextureSpec spec) {
-            TextureInstance textureInstance = instances.get(spec);
-            if (textureInstance == null || textureInstance.isClosed()) {
-                textureInstance = INSTANCE.acquire(spec, onUpdate);
-                instances.put(spec, textureInstance);
+        public Handle get(ITextureSpec spec) {
+            Handle handle = handles.get(spec);
+            if (handle == null || handle.isClosed()) {
+                handle = INSTANCE.acquire(spec, onUpdate);
+                handles.put(spec, handle);
             }
-            return textureInstance;
+            return handle;
         }
 
         @Override
         public void close() {
-            instances.values().forEach(TextureInstance::close);
-            instances.clear();
+            handles.values().forEach(Handle::close);
+            handles.clear();
         }
     }
 
-    private final class Entry {
+    private final class CompiledTexture {
 
         private final ITextureSpec spec;
-
-        private final Set<TextureInstance> textureInstances = new HashSet<>();
-        private Map<ResourceKey<?>, CompletableFuture<Optional<TextureDefinition<?>>>> requests = Map.of();
-        private boolean loading;
-        private int loadId;
-        private boolean dynamic;
+        private final Set<Handle> handles = new HashSet<>();
+        private final List<TextureAssets.Handle<?>> assets = new ArrayList<>();
 
         private volatile State state = State.LOADING;
         private volatile ResourceLocation location;
-        private volatile Map<ResourceKey<?>, TextureDefinition<?>> definitions = Map.of();
+        private boolean dynamic;
 
-        private Entry(ITextureSpec spec) {
+        private CompiledTexture(ITextureSpec spec) {
             this.spec = spec;
         }
 
         private void load() {
-            int currentLoad = ++loadId;
-            loading = true;
-            if (state == State.FAILED) {
-                state = State.LOADING;
+            for (TextureRef<?> ref : spec.dependencies()) {
+                assets.add(ClientTextureAssets.INSTANCE.acquire(ref, asset -> compileWhenLoaded()));
             }
-
-            Map<ResourceKey<?>, CompletableFuture<Optional<TextureDefinition<?>>>> pending = new HashMap<>(spec.dependencies().size());
-            spec.dependencies().forEach(id -> pending.put(id, definition(id)));
-            requests = pending;
-
-            CompletableFuture.allOf(pending.values().toArray(CompletableFuture[]::new)).whenComplete((v, e) -> Minecraft.getInstance().execute(() -> {
-                if (currentLoad == loadId) finish();
-            }));
+            compileWhenLoaded();
         }
 
-        private void finish() {
-            loading = false;
+        private void compileWhenLoaded() {
+            if (state == State.LOADING && assets.size() == spec.dependencies().size() && assets.stream().allMatch(TextureAssets.Handle::isLoaded)) {
+                compile();
+            }
+        }
+
+        private void compile() {
+            if (state == State.LOADING && !assets.stream().allMatch(TextureAssets.Handle::isLoaded)) {
+                return;
+            }
             try {
-                Map<ResourceKey<?>, TextureDefinition<?>> loaded = new HashMap<>();
-                for (Map.Entry<ResourceKey<?>, CompletableFuture<Optional<TextureDefinition<?>>>> request : requests.entrySet()) {
-                    loaded.put(request.getKey(), request.getValue().join().orElseThrow(() -> new IOException("Texture not found: " + request.getKey())));
+                Map<TextureRef<?>, TextureAsset<?>> loaded = new HashMap<>();
+                for (TextureAssets.Handle<?> asset : assets) {
+                    loaded.put(asset.ref(), asset.asset().orElseThrow(() -> new IOException("Texture asset not found: " + asset.ref())));
                 }
 
                 Optional<ResourceLocation> file = spec.vanillaFile(loaded);
@@ -219,39 +191,35 @@ public final class TextureCache {
                 releaseTexture();
                 location = newLocation;
                 dynamic = file.isEmpty();
-                definitions = Map.copyOf(loaded);
                 state = State.READY;
             } catch (Exception e) {
                 TrafficCraft.LOGGER.error("Failed to load texture: {}", spec, e);
                 releaseTexture();
-                definitions = Map.of();
                 state = State.FAILED;
             }
-            List.copyOf(textureInstances).forEach(textureInstance -> {
-                if (!textureInstance.closed) textureInstance.onUpdate.accept(textureInstance);
+            List.copyOf(handles).forEach(handle -> {
+                if (!handle.closed) handle.onUpdate.accept(handle);
             });
         }
 
         private ResourceLocation upload(NativeImage image) {
-            ResourceLocation newLocation = new ResourceLocation(TrafficCraft.MOD_ID, "dynamic_texture/" + nextResourceId++);
+            ResourceLocation newLocation = new ResourceLocation(TrafficCraft.MOD_ID, "dynamic_texture/" + nextTextureId++);
             Minecraft.getInstance().getTextureManager().register(newLocation, new DynamicTexture(image));
             return newLocation;
         }
 
-        private void remove(TextureInstance textureInstance) {
-            if (textureInstances.remove(textureInstance) && textureInstances.isEmpty()) {
-                entries.remove(spec, this);
+        private void release(Handle handle) {
+            if (handles.remove(handle) && handles.isEmpty() && textures.get(spec) == this) {
+                textures.remove(spec);
                 unload();
             }
         }
 
         private void unload() {
-            loadId++;
-            loading = false;
-            requests = Map.of();
-            definitions = Map.of();
-            textureInstances.forEach(textureInstance -> textureInstance.closed = true);
-            textureInstances.clear();
+            handles.forEach(handle -> handle.closed = true);
+            handles.clear();
+            assets.forEach(TextureAssets.Handle::close);
+            assets.clear();
             releaseTexture();
         }
 

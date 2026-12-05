@@ -1,6 +1,7 @@
 package de.mrjulsen.trafficcraft;
 
 import de.mrjulsen.trafficcraft.data.texture.Registries;
+import de.mrjulsen.trafficcraft.data.texture.ServerTextureAssets;
 import de.mrjulsen.trafficcraft.registry.*;
 import org.slf4j.Logger;
 
@@ -27,15 +28,6 @@ public final class TrafficCraft {
             AgingManager.init();
         }
 
-        /*
-        PlayerEvent.PLAYER_JOIN.register(player -> {
-            Registry<TextureDefinition<?>> registry = Registries.TRAFFIC_SIGN.getRegistry(player.level().registryAccess());
-            for (var v : registry.entrySet()) {
-                System.out.println("REGISTRERED: " + v.getKey().location() + ", " + v.getValue().source() + ", " + v.getValue());
-            }
-        });
-
-         */
 
         ModBlocks.register();
         ModItems.register();
@@ -48,11 +40,10 @@ public final class TrafficCraft {
         ModBlockTags.init();
         ModRegistries.init();
 
-        //TextureNetwork.init(TextureNetwork::canSave);
-        // TODO Replaces the line above once everything uses the new texture system.
         TextureNetwork.init(TextureNetwork::canSave);
 
         Registries.init();
+        ServerTextureAssets.init();
         //ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ModCommonConfig.SPEC, MOD_ID + "-common.toml");
         CrossPlatform.registerConfig();
 

@@ -12,6 +12,7 @@ import de.mrjulsen.trafficcraft.block.data.TrafficLightModel;
 import de.mrjulsen.trafficcraft.client.ber.*;
 import de.mrjulsen.trafficcraft.client.models.TestModel;
 import de.mrjulsen.trafficcraft.data.texture.client.ClientRegistries;
+import de.mrjulsen.trafficcraft.data.texture.client.ClientTextureAssets;
 import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
 import org.jetbrains.annotations.Nullable;
 
@@ -62,11 +63,6 @@ public class ClientInit {
     private static final Map<Class<? extends TooltipComponent>, Function<TooltipComponent, ClientTooltipComponent>> tooltipComponentFactories = new ConcurrentHashMap<>();
 
 
-    /**
-     * Register a factory for ClientTooltipComponents.
-     * @param cls the class for the component
-     * @param factory the factory for the ClientTooltipComponent
-     */
     @PlatformOnly(value = PlatformOnly.FABRIC)
     @SuppressWarnings("unchecked")
     public static <T extends TooltipComponent> void registerTooltipComponentFactory(Class<T> cls, Function<? super T, ? extends ClientTooltipComponent> factory) {
@@ -86,10 +82,8 @@ public class ClientInit {
 
     @SuppressWarnings("unchecked")
     public static void init() {
-        //ClientRegistries.init();
-        //TextureCache.init();
-        // TODO Replaces the two lines above once everything uses the new texture system.
         ClientRegistries.init();
+        ClientTextureAssets.init();
         TextureCache.init();
 
         ClientLifecycleEvent.CLIENT_SETUP.register(mc -> {
@@ -209,8 +203,9 @@ public class ClientInit {
         });
 
         ClientGuiEvent.DEBUG_TEXT_LEFT.register(list -> {
-            list.add(String.format("TC | T: %s",
-                TextureCache.INSTANCE.size()
+            list.add(String.format("TC | T: %s, A: %s",
+                TextureCache.INSTANCE.size(),
+                ClientTextureAssets.INSTANCE.size()
             ));
         });
         

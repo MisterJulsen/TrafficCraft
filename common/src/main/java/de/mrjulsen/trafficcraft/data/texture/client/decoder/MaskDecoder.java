@@ -48,7 +48,7 @@ public class MaskDecoder extends TextureDecoder {
 
 
     /*
-    public static TextureDefinition.Source.Embedded encode(NativeImage image) {
+    public static TextureAsset.Source.Embedded encode(NativeImage image) {
         int width = image.getWidth();
         int height = image.getHeight();
         byte[] bits = new byte[byteCount(width, height)];
@@ -57,7 +57,7 @@ public class MaskDecoder extends TextureDecoder {
                 bits[i / 8] |= (byte) (1 << (i % 8));
             }
         }
-        return new TextureDefinition.Source.Embedded(bits, width, height);
+        return new TextureAsset.Source.Embedded(bits, width, height);
     }
 
      */

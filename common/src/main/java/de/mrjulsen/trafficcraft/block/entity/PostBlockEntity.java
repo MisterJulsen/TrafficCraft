@@ -14,6 +14,7 @@ import de.mrjulsen.trafficcraft.util.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
@@ -66,11 +67,18 @@ public class PostBlockEntity extends DLSyncedBlockEntity implements ICustomModel
             }
         }
 
-        if (level != null && level.isClientSide()) {
+        if (level != null) {
             this.attachments.values().forEach(x -> x.onLoad(level, worldPosition));
             // Release the old attachments last, so that textures that are still in use stay loaded.
             oldAttachments.forEach(x -> x.onRemoved(level, worldPosition));
         }
+    }
+
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        // When a chunk is loaded on the server, the block entity is loaded before it gets its level.
+        this.attachments.values().forEach(x -> x.onLoad(level, worldPosition));
     }
 
 

@@ -1,8 +1,8 @@
 package de.mrjulsen.trafficcraft.data.texture.client.spec;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import de.mrjulsen.trafficcraft.data.texture.ResourceKey;
-import de.mrjulsen.trafficcraft.data.texture.TextureDefinition;
+import de.mrjulsen.trafficcraft.data.texture.TextureRef;
+import de.mrjulsen.trafficcraft.data.texture.TextureAsset;
 import net.minecraft.resources.ResourceLocation;
 
 import java.io.IOException;
@@ -12,10 +12,10 @@ import java.util.Set;
 
 public interface ITextureSpec {
 
-    Set<ResourceKey<?>> dependencies();
-    NativeImage compile(Map<ResourceKey<?>, TextureDefinition<?>> definitions) throws IOException;
+    Set<TextureRef<?>> dependencies();
+    NativeImage compile(Map<TextureRef<?>, TextureAsset<?>> assets) throws IOException;
 
-    default Optional<ResourceLocation> vanillaFile(Map<ResourceKey<?>, TextureDefinition<?>> definitions) throws IOException {
+    default Optional<ResourceLocation> vanillaFile(Map<TextureRef<?>, TextureAsset<?>> assets) throws IOException {
         return Optional.empty();
     }
 }
