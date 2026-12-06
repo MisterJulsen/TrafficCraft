@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/diamond/pavement_ends",
+    "shape": "trafficcraft:diamond",
+    "name": {
+        "translate": "sign.trafficcraft.pavement_ends"
+    },
+    "category": "diamond"
+}

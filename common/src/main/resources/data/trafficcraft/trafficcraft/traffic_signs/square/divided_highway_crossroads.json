@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/divided_highway_crossroads",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.divided_highway_crossroads"
+    },
+    "category": "square"
+}

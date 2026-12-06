@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/triangle/steep_descent_10_yellow",
+    "shape": "trafficcraft:triangle",
+    "name": {
+        "translate": "sign.trafficcraft.steep_descent_10_yellow"
+    },
+    "category": "triangle"
+}

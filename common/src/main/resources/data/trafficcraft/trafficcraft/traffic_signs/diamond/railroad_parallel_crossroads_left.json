@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/diamond/railroad_parallel_crossroads_left",
+    "shape": "trafficcraft:diamond",
+    "name": {
+        "translate": "sign.trafficcraft.railroad_parallel_crossroads_left"
+    },
+    "category": "diamond"
+}

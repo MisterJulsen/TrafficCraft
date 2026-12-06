@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/diamond/kangaroo_crossing",
+    "shape": "trafficcraft:diamond",
+    "name": {
+        "translate": "sign.trafficcraft.kangaroo_crossing"
+    },
+    "category": "diamond"
+}

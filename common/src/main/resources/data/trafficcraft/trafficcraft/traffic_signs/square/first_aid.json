@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/first_aid",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.first_aid"
+    },
+    "category": "square"
+}

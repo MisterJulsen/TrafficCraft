@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle/no_parking_anytime_left",
+    "shape": "trafficcraft:rectangle",
+    "name": {
+        "translate": "sign.trafficcraft.no_parking_anytime_left"
+    },
+    "category": "square"
+}

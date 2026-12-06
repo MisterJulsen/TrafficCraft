@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/diamond/truck_crossing",
+    "shape": "trafficcraft:diamond",
+    "name": {
+        "translate": "sign.trafficcraft.truck_crossing"
+    },
+    "category": "diamond"
+}

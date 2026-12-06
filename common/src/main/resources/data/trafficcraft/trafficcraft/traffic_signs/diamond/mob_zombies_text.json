@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/diamond/mob_zombies_text",
+    "shape": "trafficcraft:diamond",
+    "name": {
+        "translate": "sign.trafficcraft.mob_zombies_text"
+    },
+    "category": "diamond"
+}

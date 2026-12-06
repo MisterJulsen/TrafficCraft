@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle/motorway_end",
+    "shape": "trafficcraft:rectangle",
+    "name": {
+        "translate": "sign.trafficcraft.motorway_end"
+    },
+    "category": "square"
+}

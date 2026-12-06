@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle/construction_lanes_right",
+    "shape": "trafficcraft:rectangle",
+    "name": {
+        "translate": "sign.trafficcraft.construction_lanes_right"
+    },
+    "category": "square"
+}

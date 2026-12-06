@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/triangle/roundabout_ahead",
+    "shape": "trafficcraft:triangle",
+    "name": {
+        "translate": "sign.trafficcraft.roundabout_ahead"
+    },
+    "category": "triangle"
+}

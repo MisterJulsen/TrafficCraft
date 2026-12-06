@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/hospital",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.hospital"
+    },
+    "category": "square"
+}

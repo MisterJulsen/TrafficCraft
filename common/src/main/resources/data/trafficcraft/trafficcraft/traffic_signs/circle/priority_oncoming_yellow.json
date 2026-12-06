@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/priority_oncoming_yellow",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.priority_oncoming_yellow"
+    },
+    "category": "circle"
+}

@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/triangle/dip",
+    "shape": "trafficcraft:triangle",
+    "name": {
+        "translate": "sign.trafficcraft.dip"
+    },
+    "category": "triangle"
+}

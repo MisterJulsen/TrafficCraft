@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/no_vehicles",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.no_vehicles"
+    },
+    "category": "circle"
+}

@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/diamond/arrow_diagonal_right",
+    "shape": "trafficcraft:diamond",
+    "name": {
+        "translate": "sign.trafficcraft.arrow_diagonal_right"
+    },
+    "category": "diamond"
+}

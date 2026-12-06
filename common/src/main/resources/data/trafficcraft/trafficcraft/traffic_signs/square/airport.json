@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/airport",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.airport"
+    },
+    "category": "square"
+}

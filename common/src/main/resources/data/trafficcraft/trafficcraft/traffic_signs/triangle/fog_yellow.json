@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/triangle/fog_yellow",
+    "shape": "trafficcraft:triangle",
+    "name": {
+        "translate": "sign.trafficcraft.fog_yellow"
+    },
+    "category": "triangle"
+}

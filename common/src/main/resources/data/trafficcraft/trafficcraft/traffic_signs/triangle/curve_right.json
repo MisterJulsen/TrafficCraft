@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/triangle/curve_right",
+    "shape": "trafficcraft:triangle",
+    "name": {
+        "translate": "sign.trafficcraft.curve_right"
+    },
+    "category": "triangle"
+}

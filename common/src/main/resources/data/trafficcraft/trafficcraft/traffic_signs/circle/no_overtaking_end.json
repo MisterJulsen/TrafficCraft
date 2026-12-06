@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/no_overtaking_end",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.no_overtaking_end"
+    },
+    "category": "circle"
+}

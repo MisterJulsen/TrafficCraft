@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle/service_first_aid",
+    "shape": "trafficcraft:rectangle",
+    "name": {
+        "translate": "sign.trafficcraft.service_first_aid"
+    },
+    "category": "square"
+}

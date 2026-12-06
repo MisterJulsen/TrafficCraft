@@ -1,0 +1,10 @@
+{
+    "model_id": "trafficcraft:block/sign/rectangle_horizontal",
+    "icon_id": "trafficcraft:gui/sign_shape/rectangle_horizontal",
+    "name": {
+        "translate": "sign_shape.trafficcraft.rectangle_horizontal"
+    },
+    "shape": [
+        [ 0, 4, 16, 16 ]
+    ]
+}

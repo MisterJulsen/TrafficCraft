@@ -1,0 +1,9 @@
+{
+    "asset_id": "trafficcraft:block/sign/misc/no_passing_zone_pasar",
+    "shape": "trafficcraft:misc",
+    "name": {
+        "translate": "sign.trafficcraft.no_passing_zone_pasar"
+    },
+    "category": "misc",
+    "draw_background": true
+}

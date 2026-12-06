@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/no_u_turn_right",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.no_u_turn_right"
+    },
+    "category": "circle"
+}

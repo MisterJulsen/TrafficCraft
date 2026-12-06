@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/speed_limit_70",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.speed_limit_70"
+    },
+    "category": "circle"
+}

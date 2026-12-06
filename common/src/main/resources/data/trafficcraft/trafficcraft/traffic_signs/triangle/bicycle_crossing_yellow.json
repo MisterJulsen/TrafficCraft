@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/triangle/bicycle_crossing_yellow",
+    "shape": "trafficcraft:triangle",
+    "name": {
+        "translate": "sign.trafficcraft.bicycle_crossing_yellow"
+    },
+    "category": "triangle"
+}

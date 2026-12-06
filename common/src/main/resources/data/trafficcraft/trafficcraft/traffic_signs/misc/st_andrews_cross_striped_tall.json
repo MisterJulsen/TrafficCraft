@@ -1,0 +1,9 @@
+{
+    "asset_id": "trafficcraft:block/sign/misc/st_andrews_cross_striped_tall",
+    "shape": "trafficcraft:misc",
+    "name": {
+        "translate": "sign.trafficcraft.st_andrews_cross_striped_tall"
+    },
+    "category": "misc",
+    "draw_background": true
+}

@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/supplementary_upper/supplementary_arrow_left_right",
+    "shape": "trafficcraft:small_upper",
+    "name": {
+        "translate": "sign.trafficcraft.supplementary_arrow_left_right"
+    },
+    "category": "supplementary"
+}

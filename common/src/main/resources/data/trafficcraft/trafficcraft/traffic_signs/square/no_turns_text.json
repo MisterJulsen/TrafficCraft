@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/no_turns_text",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.no_turns_text"
+    },
+    "category": "square"
+}

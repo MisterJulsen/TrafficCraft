@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/dead_end_side_left",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.dead_end_side_left"
+    },
+    "category": "square"
+}

@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/lane_layout_bus_contraflow_top",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.lane_layout_bus_contraflow_top"
+    },
+    "category": "square"
+}

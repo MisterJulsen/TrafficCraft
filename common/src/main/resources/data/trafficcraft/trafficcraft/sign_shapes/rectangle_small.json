@@ -1,0 +1,10 @@
+{
+    "model_id": "trafficcraft:block/sign/rectangle_small",
+    "icon_id": "trafficcraft:gui/sign_shape/rectangle_small",
+    "name": {
+        "translate": "sign_shape.trafficcraft.rectangle_small"
+    },
+    "shape": [
+        [ 4, 0, 12, 16 ]
+    ]
+}

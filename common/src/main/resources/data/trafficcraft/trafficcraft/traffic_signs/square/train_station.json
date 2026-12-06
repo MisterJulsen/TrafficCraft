@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/train_station",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.train_station"
+    },
+    "category": "square"
+}

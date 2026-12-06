@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/diamond/farm_machinery_crossing",
+    "shape": "trafficcraft:diamond",
+    "name": {
+        "translate": "sign.trafficcraft.farm_machinery_crossing"
+    },
+    "category": "diamond"
+}

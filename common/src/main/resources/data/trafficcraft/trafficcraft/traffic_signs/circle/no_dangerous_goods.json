@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/no_dangerous_goods",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.no_dangerous_goods"
+    },
+    "category": "circle"
+}

@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/restrictions_end_yellow",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.restrictions_end_yellow"
+    },
+    "category": "circle"
+}

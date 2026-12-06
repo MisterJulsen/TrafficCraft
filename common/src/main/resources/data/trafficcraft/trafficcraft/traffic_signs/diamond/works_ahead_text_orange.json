@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/diamond/works_ahead_text_orange",
+    "shape": "trafficcraft:diamond",
+    "name": {
+        "translate": "sign.trafficcraft.works_ahead_text_orange"
+    },
+    "category": "diamond"
+}

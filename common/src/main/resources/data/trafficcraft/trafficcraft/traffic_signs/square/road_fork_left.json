@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/road_fork_left",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.road_fork_left"
+    },
+    "category": "square"
+}

@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/one_way_straight",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.one_way_straight"
+    },
+    "category": "square"
+}

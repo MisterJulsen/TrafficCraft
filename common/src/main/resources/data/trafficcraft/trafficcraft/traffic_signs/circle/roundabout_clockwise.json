@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/roundabout_clockwise",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.roundabout_clockwise"
+    },
+    "category": "circle"
+}

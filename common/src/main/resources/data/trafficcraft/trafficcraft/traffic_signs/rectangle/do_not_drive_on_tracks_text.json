@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle/do_not_drive_on_tracks_text",
+    "shape": "trafficcraft:rectangle",
+    "name": {
+        "translate": "sign.trafficcraft.do_not_drive_on_tracks_text"
+    },
+    "category": "square"
+}

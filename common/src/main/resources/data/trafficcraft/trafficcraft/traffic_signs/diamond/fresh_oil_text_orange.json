@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/diamond/fresh_oil_text_orange",
+    "shape": "trafficcraft:diamond",
+    "name": {
+        "translate": "sign.trafficcraft.fresh_oil_text_orange"
+    },
+    "category": "diamond"
+}

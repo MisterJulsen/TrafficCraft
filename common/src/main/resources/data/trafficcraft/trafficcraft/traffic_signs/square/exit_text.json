@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/exit_text",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.exit_text"
+    },
+    "category": "square"
+}

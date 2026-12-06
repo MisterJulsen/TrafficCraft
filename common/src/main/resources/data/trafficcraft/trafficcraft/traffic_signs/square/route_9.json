@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/route_9",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.route_9"
+    },
+    "category": "square"
+}

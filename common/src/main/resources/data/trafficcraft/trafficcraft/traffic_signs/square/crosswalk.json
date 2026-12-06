@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/crosswalk",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.crosswalk"
+    },
+    "category": "square"
+}

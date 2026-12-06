@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/bicycle_path",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.bicycle_path"
+    },
+    "category": "circle"
+}

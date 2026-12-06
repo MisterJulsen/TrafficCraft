@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/do_not_enter",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.do_not_enter"
+    },
+    "category": "square"
+}

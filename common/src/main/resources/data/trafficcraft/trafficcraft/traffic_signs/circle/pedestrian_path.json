@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/pedestrian_path",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.pedestrian_path"
+    },
+    "category": "circle"
+}

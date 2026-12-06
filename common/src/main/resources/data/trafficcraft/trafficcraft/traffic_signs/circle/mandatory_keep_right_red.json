@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/mandatory_keep_right_red",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.mandatory_keep_right_red"
+    },
+    "category": "circle"
+}

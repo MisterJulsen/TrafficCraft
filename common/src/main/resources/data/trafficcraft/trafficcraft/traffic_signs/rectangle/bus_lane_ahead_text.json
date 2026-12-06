@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle/bus_lane_ahead_text",
+    "shape": "trafficcraft:rectangle",
+    "name": {
+        "translate": "sign.trafficcraft.bus_lane_ahead_text"
+    },
+    "category": "square"
+}

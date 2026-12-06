@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/hazmat_route_us",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.hazmat_route_us"
+    },
+    "category": "square"
+}

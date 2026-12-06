@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/supplementary_upper/supplementary_speed_bump",
+    "shape": "trafficcraft:small_upper",
+    "name": {
+        "translate": "sign.trafficcraft.supplementary_speed_bump"
+    },
+    "category": "supplementary"
+}

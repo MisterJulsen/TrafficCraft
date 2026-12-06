@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle_small/direction_arrow_up",
+    "shape": "trafficcraft:rectangle_small",
+    "name": {
+        "translate": "sign.trafficcraft.direction_arrow_up"
+    },
+    "category": "square"
+}

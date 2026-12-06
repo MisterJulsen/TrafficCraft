@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/u_turn_distance_50",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.u_turn_distance_50"
+    },
+    "category": "square"
+}

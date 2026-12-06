@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/parking",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.parking"
+    },
+    "category": "square"
+}

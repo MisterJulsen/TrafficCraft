@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle_small/exit_countdown_100",
+    "shape": "trafficcraft:rectangle_small",
+    "name": {
+        "translate": "sign.trafficcraft.exit_countdown_100"
+    },
+    "category": "square"
+}

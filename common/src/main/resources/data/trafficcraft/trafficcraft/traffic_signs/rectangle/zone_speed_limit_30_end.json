@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle/zone_speed_limit_30_end",
+    "shape": "trafficcraft:rectangle",
+    "name": {
+        "translate": "sign.trafficcraft.zone_speed_limit_30_end"
+    },
+    "category": "square"
+}

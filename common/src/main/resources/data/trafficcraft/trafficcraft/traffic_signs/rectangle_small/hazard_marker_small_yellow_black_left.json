@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle_small/hazard_marker_small_yellow_black_left",
+    "shape": "trafficcraft:rectangle_small",
+    "name": {
+        "translate": "sign.trafficcraft.hazard_marker_small_yellow_black_left"
+    },
+    "category": "square"
+}

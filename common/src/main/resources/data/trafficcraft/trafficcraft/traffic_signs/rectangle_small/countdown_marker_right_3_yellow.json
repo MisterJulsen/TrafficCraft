@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle_small/countdown_marker_right_3_yellow",
+    "shape": "trafficcraft:rectangle_small",
+    "name": {
+        "translate": "sign.trafficcraft.countdown_marker_right_3_yellow"
+    },
+    "category": "square"
+}

@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/taxi_stand",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.taxi_stand"
+    },
+    "category": "square"
+}

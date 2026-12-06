@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/triangle_down/stop_tomare",
+    "shape": "trafficcraft:triangle_down",
+    "name": {
+        "translate": "sign.trafficcraft.stop_tomare"
+    },
+    "category": "triangle"
+}

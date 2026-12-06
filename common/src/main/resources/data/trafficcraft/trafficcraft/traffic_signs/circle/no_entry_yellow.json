@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/no_entry_yellow",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.no_entry_yellow"
+    },
+    "category": "circle"
+}

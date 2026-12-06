@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/motor_road_end_square",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.motor_road_end_square"
+    },
+    "category": "square"
+}

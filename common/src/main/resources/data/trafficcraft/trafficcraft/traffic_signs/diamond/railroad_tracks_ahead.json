@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/diamond/railroad_tracks_ahead",
+    "shape": "trafficcraft:diamond",
+    "name": {
+        "translate": "sign.trafficcraft.railroad_tracks_ahead"
+    },
+    "category": "diamond"
+}

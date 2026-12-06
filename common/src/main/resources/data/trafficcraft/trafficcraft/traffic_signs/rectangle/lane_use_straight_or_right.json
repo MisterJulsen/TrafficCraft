@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle/lane_use_straight_or_right",
+    "shape": "trafficcraft:rectangle",
+    "name": {
+        "translate": "sign.trafficcraft.lane_use_straight_or_right"
+    },
+    "category": "square"
+}

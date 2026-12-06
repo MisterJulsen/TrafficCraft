@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/bus_lane_reserved_end",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.bus_lane_reserved_end"
+    },
+    "category": "square"
+}

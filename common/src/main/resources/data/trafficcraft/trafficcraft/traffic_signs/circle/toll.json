@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/toll",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.toll"
+    },
+    "category": "circle"
+}

@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/bus_stop",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.bus_stop"
+    },
+    "category": "circle"
+}

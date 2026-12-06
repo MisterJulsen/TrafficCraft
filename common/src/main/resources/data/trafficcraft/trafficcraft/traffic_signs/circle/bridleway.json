@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/bridleway",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.bridleway"
+    },
+    "category": "circle"
+}

@@ -1,0 +1,10 @@
+{
+    "model_id": "trafficcraft:block/sign/small_upper",
+    "icon_id": "trafficcraft:gui/sign_shape/small_upper",
+    "name": {
+        "translate": "sign_shape.trafficcraft.small_upper"
+    },
+    "shape": [
+        [ 1, 8, 15, 16 ]
+    ]
+}

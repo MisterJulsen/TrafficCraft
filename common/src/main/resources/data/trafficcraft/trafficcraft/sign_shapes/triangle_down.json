@@ -1,0 +1,17 @@
+{
+    "model_id": "trafficcraft:block/sign/triangle_down",
+    "icon_id": "trafficcraft:gui/sign_shape/triangle_down",
+    "name": {
+        "translate": "sign_shape.trafficcraft.triangle_down"
+    },
+    "shape": [
+        [ 6, 0, 10, 2 ],
+        [ 5, 2, 11, 4 ],
+        [ 4, 4, 12, 6 ],
+        [ 3, 6, 13, 8 ],
+        [ 2, 8, 14, 10 ],
+        [ 1, 10, 15, 12 ],
+        [ 0, 12, 16, 15 ],
+        [ 1, 15, 15, 16 ]
+    ]
+}

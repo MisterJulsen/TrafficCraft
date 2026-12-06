@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/max_width_2",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.max_width_2"
+    },
+    "category": "circle"
+}

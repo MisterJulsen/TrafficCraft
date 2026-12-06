@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/octagon/stop_pare",
+    "shape": "trafficcraft:octagon",
+    "name": {
+        "translate": "sign.trafficcraft.stop_pare"
+    },
+    "category": "misc"
+}

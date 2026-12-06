@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/triangle/side_road_angled_back_right",
+    "shape": "trafficcraft:triangle",
+    "name": {
+        "translate": "sign.trafficcraft.side_road_angled_back_right"
+    },
+    "category": "triangle"
+}

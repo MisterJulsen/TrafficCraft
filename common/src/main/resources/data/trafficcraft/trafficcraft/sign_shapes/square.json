@@ -1,0 +1,10 @@
+{
+    "model_id": "trafficcraft:block/sign/square",
+    "icon_id": "trafficcraft:gui/sign_shape/square",
+    "name": {
+        "translate": "sign_shape.trafficcraft.square"
+    },
+    "shape": [
+        [ 0, 0, 16, 16 ]
+    ]
+}

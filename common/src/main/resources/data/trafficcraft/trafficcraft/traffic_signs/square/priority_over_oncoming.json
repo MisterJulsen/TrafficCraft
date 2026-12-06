@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/priority_over_oncoming",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.priority_over_oncoming"
+    },
+    "category": "square"
+}

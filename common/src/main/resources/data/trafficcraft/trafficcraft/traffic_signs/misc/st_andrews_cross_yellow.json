@@ -1,0 +1,9 @@
+{
+    "asset_id": "trafficcraft:block/sign/misc/st_andrews_cross_yellow",
+    "shape": "trafficcraft:misc",
+    "name": {
+        "translate": "sign.trafficcraft.st_andrews_cross_yellow"
+    },
+    "category": "misc",
+    "draw_background": true
+}

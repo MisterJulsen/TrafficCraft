@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/speed_bump",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.speed_bump"
+    },
+    "category": "square"
+}

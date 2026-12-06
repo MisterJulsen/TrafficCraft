@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/minimum_speed_end_70",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.minimum_speed_end_70"
+    },
+    "category": "circle"
+}

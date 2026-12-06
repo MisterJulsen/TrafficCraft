@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/tunnel_info_square",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.tunnel_info_square"
+    },
+    "category": "square"
+}

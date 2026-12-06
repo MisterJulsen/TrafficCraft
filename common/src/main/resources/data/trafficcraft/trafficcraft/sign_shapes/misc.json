@@ -1,0 +1,7 @@
+{
+    "model_id": "trafficcraft:block/sign/misc",
+    "icon_id": "trafficcraft:gui/sign_shape/misc",
+    "name": {
+        "translate": "sign_shape.trafficcraft.misc"
+    }
+}

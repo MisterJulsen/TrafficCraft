@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/triangle/pedestrian_crossing_line_yellow",
+    "shape": "trafficcraft:triangle",
+    "name": {
+        "translate": "sign.trafficcraft.pedestrian_crossing_line_yellow"
+    },
+    "category": "triangle"
+}

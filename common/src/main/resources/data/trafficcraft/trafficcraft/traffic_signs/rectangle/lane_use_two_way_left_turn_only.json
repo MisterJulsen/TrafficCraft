@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/rectangle/lane_use_two_way_left_turn_only",
+    "shape": "trafficcraft:rectangle",
+    "name": {
+        "translate": "sign.trafficcraft.lane_use_two_way_left_turn_only"
+    },
+    "category": "square"
+}

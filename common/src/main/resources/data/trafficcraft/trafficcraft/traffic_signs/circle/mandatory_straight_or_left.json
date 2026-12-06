@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/mandatory_straight_or_left",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.mandatory_straight_or_left"
+    },
+    "category": "circle"
+}

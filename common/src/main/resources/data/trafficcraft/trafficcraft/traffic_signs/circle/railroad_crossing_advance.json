@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/railroad_crossing_advance",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.railroad_crossing_advance"
+    },
+    "category": "circle"
+}

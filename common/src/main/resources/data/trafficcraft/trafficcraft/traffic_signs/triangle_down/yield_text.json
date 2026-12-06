@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/triangle_down/yield_text",
+    "shape": "trafficcraft:triangle_down",
+    "name": {
+        "translate": "sign.trafficcraft.yield_text"
+    },
+    "category": "triangle"
+}

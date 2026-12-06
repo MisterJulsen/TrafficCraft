@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/built_up_area_square",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.built_up_area_square"
+    },
+    "category": "square"
+}

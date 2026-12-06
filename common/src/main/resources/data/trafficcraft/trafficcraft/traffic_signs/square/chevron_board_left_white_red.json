@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/chevron_board_left_white_red",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.chevron_board_left_white_red"
+    },
+    "category": "square"
+}

@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/priority_road_layout_bottom_diagonal_right",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.priority_road_layout_bottom_diagonal_right"
+    },
+    "category": "square"
+}

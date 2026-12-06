@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/parking_red",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.parking_red"
+    },
+    "category": "circle"
+}

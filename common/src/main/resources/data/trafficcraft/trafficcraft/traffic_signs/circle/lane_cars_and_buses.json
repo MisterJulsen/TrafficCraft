@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/circle/lane_cars_and_buses",
+    "shape": "trafficcraft:circle",
+    "name": {
+        "translate": "sign.trafficcraft.lane_cars_and_buses"
+    },
+    "category": "circle"
+}

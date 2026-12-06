@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/square/lane_layout_u_turn_right",
+    "shape": "trafficcraft:square",
+    "name": {
+        "translate": "sign.trafficcraft.lane_layout_u_turn_right"
+    },
+    "category": "square"
+}

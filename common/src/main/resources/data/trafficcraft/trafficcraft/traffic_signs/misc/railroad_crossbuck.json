@@ -1,0 +1,9 @@
+{
+    "asset_id": "trafficcraft:block/sign/misc/railroad_crossbuck",
+    "shape": "trafficcraft:misc",
+    "name": {
+        "translate": "sign.trafficcraft.railroad_crossbuck"
+    },
+    "category": "misc",
+    "draw_background": true
+}

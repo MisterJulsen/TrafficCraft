@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/supplementary_lower/route_auxiliary_west",
+    "shape": "trafficcraft:small_lower",
+    "name": {
+        "translate": "sign.trafficcraft.route_auxiliary_west"
+    },
+    "category": "supplementary"
+}

@@ -1,0 +1,8 @@
+{
+    "asset_id": "trafficcraft:block/sign/supplementary_upper/supplementary_distance_450",
+    "shape": "trafficcraft:small_upper",
+    "name": {
+        "translate": "sign.trafficcraft.supplementary_distance_450"
+    },
+    "category": "supplementary"
+}
