@@ -1,12 +1,9 @@
 package de.mrjulsen.trafficcraft.block;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
 
 import de.mrjulsen.mcdragonlib.util.MapCache;
-import de.mrjulsen.mcdragonlib.util.Pair;
 import de.mrjulsen.trafficcraft.block.data.ITrafficPostLike;
 import de.mrjulsen.trafficcraft.block.data.attachments.*;
 import de.mrjulsen.trafficcraft.block.entity.PostBlockEntity;

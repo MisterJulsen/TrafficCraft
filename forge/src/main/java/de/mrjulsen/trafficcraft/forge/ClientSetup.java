@@ -8,7 +8,7 @@ import de.mrjulsen.trafficcraft.block.data.attachments.IPostAttachment;
 import de.mrjulsen.trafficcraft.block.entity.PostBlockEntity;
 import de.mrjulsen.trafficcraft.client.tooltip.ClientTrafficSignTooltipStack;
 import de.mrjulsen.trafficcraft.client.tooltip.TrafficSignTooltip;
-import de.mrjulsen.trafficcraft.registry.ModBlocks;
+import de.mrjulsen.trafficcraft.mixin.LevelRendererAccessor;
 import de.mrjulsen.trafficcraft.util.VoxelShapeRotator;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -26,7 +26,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 import java.util.List;
 import java.util.Map;
@@ -67,7 +66,15 @@ public class ClientSetup {
 						.anyMatch(bb -> bb.contains(localPos));
 
 				if (isHit) {
-					renderBoxes(poseStack, buffers, camera, pos, List.of(shape));
+					RenderType renderType = RenderType.lines();
+					var buffer = buffers.getBuffer(renderType);
+					LevelRendererAccessor.trafficcraft$renderShape(poseStack, buffer, shape,
+							pos.getX() - camera.getPosition().x,
+							pos.getY() - camera.getPosition().y,
+							pos.getZ() - camera.getPosition().z,
+							0, 0, 0,
+							0.4f);
+
 					event.setCanceled(true);
 					return;
 				}
@@ -81,12 +88,7 @@ public class ClientSetup {
 		float alpha = 0.4f;
 
 		for (var box : boxes) {
-			LevelRenderer.renderVoxelShape(poseStack, buffer, box,
-					pos.getX() - camera.getPosition().x,
-					pos.getY() - camera.getPosition().y,
-					pos.getZ() - camera.getPosition().z,
-					0, 0, 0,
-					alpha, true);
+
 		}
 	}
 }
