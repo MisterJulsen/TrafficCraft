@@ -1,22 +1,11 @@
 {
+	"format_version": "26.3",
 	"credit": "Made with Blockbench",
 	"textures": {
 		"particle": "trafficcraft:block/sign",
 		"base": "trafficcraft:block/sign"
 	},
 	"elements": [
-		{
-			"name": "Pole",
-			"from": [7, 0, 7],
-			"to": [9, 8, 9],
-			"faces": {
-				"east": {"uv": [0, 0, 2, 8], "texture": "#base", "tintindex": 0},
-				"south": {"uv": [0, 0, 2, 8], "texture": "#base", "tintindex": 0},
-				"west": {"uv": [0, 0, 2, 8], "texture": "#base", "tintindex": 0},
-				"up": {"uv": [0, 0, 2, 2], "rotation": 90, "texture": "#base", "tintindex": 0},
-				"down": {"uv": [0, 0, 2, 2], "rotation": 270, "texture": "#base", "cullface": "down", "tintindex": 0}
-			}
-		},
 		{
 			"from": [6, 1, 7],
 			"to": [10, 2, 8],
@@ -40,15 +29,15 @@
 			}
 		},
 		{
-			"from": [1, 0, 6.5],
+			"from": [1, 0, 6],
 			"to": [15, 8, 7],
 			"faces": {
 				"north": {"uv": [0, 0, 14, 8], "texture": "#base"},
-				"east": {"uv": [0, 0, 0.5, 8], "texture": "#base", "tintindex": 0},
+				"east": {"uv": [0, 0, 1, 8], "texture": "#base", "tintindex": 0},
 				"south": {"uv": [0, 0, 14, 8], "texture": "#base", "tintindex": 0},
-				"west": {"uv": [0, 0, 0.5, 8], "texture": "#base", "tintindex": 0},
-				"up": {"uv": [0, 0, 0.5, 14], "rotation": 90, "texture": "#base", "tintindex": 0},
-				"down": {"uv": [0, 0, 0.5, 14], "rotation": 270, "texture": "#base", "cullface": "down", "tintindex": 0}
+				"west": {"uv": [0, 0, 1, 8], "texture": "#base", "tintindex": 0},
+				"up": {"uv": [0, 0, 1, 14], "rotation": 90, "texture": "#base", "tintindex": 0},
+				"down": {"uv": [0, 0, 1, 14], "rotation": 270, "texture": "#base", "cullface": "down", "tintindex": 0}
 			}
 		}
 	],
@@ -68,7 +57,7 @@
 			"scale": [0.4, 0.4, 0.4]
 		},
 		"firstperson_lefthand": {
-			"rotation": [0, 225, 0],
+			"rotation": [0, -135, 0],
 			"scale": [0.4, 0.4, 0.4]
 		},
 		"ground": {
@@ -76,7 +65,7 @@
 			"scale": [0.25, 0.25, 0.25]
 		},
 		"gui": {
-			"rotation": [30, 225, 0],
+			"rotation": [30, -135, 0],
 			"scale": [0.625, 0.625, 0.625]
 		},
 		"fixed": {
@@ -87,16 +76,17 @@
 		{
 			"name": "road_sign_square",
 			"origin": [8, 8, 8],
+			"scope": 0,
 			"color": 0,
 			"children": [
 				0,
 				1,
-				2,
 				{
 					"name": "Sign",
 					"origin": [0, 0, 0],
+					"scope": 0,
 					"color": 0,
-					"children": [3]
+					"children": [2]
 				}
 			]
 		}

@@ -1,4 +1,5 @@
 {
+	"format_version": "26.3",
 	"credit": "Made with Blockbench",
 	"textures": {
 		"0": "trafficcraft:block/sign",
@@ -6,27 +7,15 @@
 	},
 	"elements": [
 		{
-			"from": [7, 0, 7],
-			"to": [9, 16, 9],
-			"faces": {
-				"north": {"uv": [0, 0, 2, 16], "texture": "#0"},
-				"east": {"uv": [0, 0, 2, 16], "texture": "#0"},
-				"south": {"uv": [0, 0, 2, 16], "texture": "#0"},
-				"west": {"uv": [0, 0, 2, 16], "texture": "#0"},
-				"up": {"uv": [0, 0, 2, 2], "texture": "#0", "cullface": "up"},
-				"down": {"uv": [0, 0, 2, 2], "texture": "#0", "cullface": "down"}
-			}
-		},
-		{
-			"from": [0, 4, 6.5],
+			"from": [0, 4, 6],
 			"to": [16, 16, 7],
 			"faces": {
 				"north": {"uv": [0, 0, 16, 12], "texture": "#0"},
-				"east": {"uv": [0, 0, 0.5, 12], "texture": "#0", "cullface": "east"},
+				"east": {"uv": [0, 0, 1, 12], "texture": "#0", "cullface": "east"},
 				"south": {"uv": [0, 0, 16, 12], "texture": "#0"},
-				"west": {"uv": [0, 0, 0.5, 12], "texture": "#0", "cullface": "west"},
-				"up": {"uv": [0, 0, 16, 0.5], "texture": "#0", "cullface": "up"},
-				"down": {"uv": [0, 0, 16, 0.5], "texture": "#0"}
+				"west": {"uv": [0, 0, 1, 12], "texture": "#0", "cullface": "west"},
+				"up": {"uv": [0, 0, 16, 1], "texture": "#0", "cullface": "up"},
+				"down": {"uv": [0, 0, 16, 1], "texture": "#0"}
 			}
 		},
 		{
@@ -68,7 +57,7 @@
 			"scale": [0.4, 0.4, 0.4]
 		},
 		"firstperson_lefthand": {
-			"rotation": [0, 225, 0],
+			"rotation": [0, -135, 0],
 			"scale": [0.4, 0.4, 0.4]
 		},
 		"ground": {
@@ -76,7 +65,7 @@
 			"scale": [0.25, 0.25, 0.25]
 		},
 		"gui": {
-			"rotation": [30, 225, 0],
+			"rotation": [30, -135, 0],
 			"scale": [0.625, 0.625, 0.625]
 		},
 		"fixed": {
@@ -84,12 +73,12 @@
 		}
 	},
 	"groups": [
-		0,
 		{
 			"name": "front",
 			"origin": [0, 0, 0],
+			"scope": 0,
 			"color": 0,
-			"children": [1, 2, 3]
+			"children": [0, 1, 2]
 		}
 	]
 }

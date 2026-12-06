@@ -133,7 +133,7 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
         }
 
         double p = 1 / 16f;
-        double z = 1.5d * p;//this.voxelShape == TrafficSignShape.MISC ? p : 1.5d * p;
+        double z = 2d * p;//this.voxelShape == TrafficSignShape.MISC ? p : 1.5d * p;
         graphics.poseStack().pushPose();
         graphics.poseStack().scale(16, 16, 16);
         graphics.poseStack().translate(0.5f, 0.5f, 0.5f);
