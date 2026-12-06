@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 public interface ITextureSpec {
 
@@ -17,5 +18,9 @@ public interface ITextureSpec {
 
     default Optional<ResourceLocation> vanillaFile(Map<TextureRef<?>, TextureAsset<?>> assets) throws IOException {
         return Optional.empty();
+    }
+
+    default ITextureSpec then(UnaryOperator<ITextureSpec> op) {
+        return op.apply(this);
     }
 }

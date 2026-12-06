@@ -16,9 +16,7 @@ import de.mrjulsen.trafficcraft.data.texture.TextureAssets;
 import de.mrjulsen.trafficcraft.data.texture.TextureId;
 import de.mrjulsen.trafficcraft.data.texture.TextureRef;
 import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
-import de.mrjulsen.trafficcraft.data.texture.client.spec.DefinedSpec;
-import de.mrjulsen.trafficcraft.data.texture.client.spec.MaskedSpec;
-import de.mrjulsen.trafficcraft.data.texture.client.spec.PlainSpec;
+import de.mrjulsen.trafficcraft.data.texture.client.spec.*;
 import de.mrjulsen.trafficcraft.item.CreativePatternCatalogueItem;
 import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
 import de.mrjulsen.trafficcraft.registry.ModRegistries;
@@ -54,6 +52,7 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
     private static final String NBT_TEXTURE = "SignTexture";
 
     private static final VoxelShape DEFAULT_SHAPE = Block.box(0, 0, 6, 16, 16, 7);
+    private static final ResourceLocation BACKGROUND_TEXTURE = DLUtils.resourceLocation(TrafficCraft.MOD_ID, "block/sign/blank");
 
     private TextureId textureId;
 
@@ -144,7 +143,9 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
 
         if (getMeta().map(TrafficSignMeta::drawBackground).orElse(false)) {
             if (backTexture == null || backTexture.isClosed()) {
-                backTexture = TextureCache.INSTANCE.acquire(new MaskedSpec(new DefinedSpec(new TextureRef<>(ModRegistries.TRAFFIC_SIGN, textureId)), new PlainSpec(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "block/sign/blank"))));
+                backTexture = TextureCache.INSTANCE.acquire(new DefinedSpec(new TextureRef<>(ModRegistries.TRAFFIC_SIGN, textureId))
+                        .then(s -> new MaskedSpec(s, new PlainSpec(BACKGROUND_TEXTURE)))
+                        .then(MirroredSpec::new));
             }
             double bz = 9.0d * p - 0.5d;
             graphics.poseStack().pushPose();

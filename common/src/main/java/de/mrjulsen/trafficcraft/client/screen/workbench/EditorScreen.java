@@ -260,7 +260,7 @@ public class EditorScreen extends DLGuiComponent {
     }
 
     private void saveTexture(NativeImage image, String name) throws IOException {
-        TrafficSignMeta meta = new TrafficSignMeta(Optional.of(shape.getModelLocation()), TextUtils.text(name), TextUtils.empty(), "", false);
+        TrafficSignMeta meta = new TrafficSignMeta(Optional.of(shape.getModelLocation()), TextUtils.text(name), TextUtils.empty(), "", shape == TrafficSignShape.MISC);
         TextureAsset.Source source = new TextureAsset.Source.Embedded(image.asByteArray(), image.getWidth(), image.getHeight());
         TextureAsset<TrafficSignMeta> asset = new TextureAsset<>(ModRegistries.TRAFFIC_SIGN, meta, source);
 
