@@ -11,9 +11,9 @@ import de.mrjulsen.mcdragonlib.util.DLUtils;
 import de.mrjulsen.trafficcraft.block.data.TrafficLightModel;
 import de.mrjulsen.trafficcraft.client.ber.*;
 import de.mrjulsen.trafficcraft.client.models.TestModel;
-import de.mrjulsen.trafficcraft.data.texture.client.ClientRegistries;
 import de.mrjulsen.trafficcraft.data.texture.client.ClientTextureAssets;
 import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
+import de.mrjulsen.trafficcraft.registry.ModClientRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import com.mojang.blaze3d.platform.NativeImage;
@@ -82,9 +82,9 @@ public class ClientInit {
 
     @SuppressWarnings("unchecked")
     public static void init() {
-        ClientRegistries.init();
         ClientTextureAssets.init();
         TextureCache.init();
+        ModClientRegistries.init();
 
         ClientLifecycleEvent.CLIENT_SETUP.register(mc -> {
 

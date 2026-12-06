@@ -33,7 +33,6 @@ import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.data.TrafficSignCategory;
 import de.mrjulsen.trafficcraft.client.ModGuiIcons;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
-import de.mrjulsen.trafficcraft.data.texture.Registries;
 import de.mrjulsen.trafficcraft.data.texture.TextureId;
 import de.mrjulsen.trafficcraft.data.texture.TextureRef;
 import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
@@ -43,6 +42,7 @@ import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
 import de.mrjulsen.trafficcraft.network.packets.cts.CreativePatternCataloguePacket;
 import de.mrjulsen.trafficcraft.network.packets.cts.PatternCatalogueIndexPacket;
 import de.mrjulsen.trafficcraft.registry.ModNetworkManager;
+import de.mrjulsen.trafficcraft.registry.ModRegistries;
 import de.mrjulsen.trafficcraft.util.NaturalOrderComparator;
 import de.mrjulsen.trafficcraft.z.TrafficSignMeta;
 import net.minecraft.client.Minecraft;
@@ -107,7 +107,7 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
         this.stack = stack;
         this.creative = stack.getItem() instanceof CreativePatternCatalogueItem;
 
-        this.signsByCategory = Registries.TRAFFIC_SIGN.registry(Minecraft.getInstance().level.registryAccess()).stream()
+        this.signsByCategory = ModRegistries.TRAFFIC_SIGN.registry(Minecraft.getInstance().level.registryAccess()).stream()
                 .flatMap(registry -> registry.entrySet().stream())
                 .map(e -> new BuiltInSign(new TextureId.BuiltIn(e.getKey().location()), e.getValue().meta()))
                 .collect(Collectors.groupingBy(
@@ -302,7 +302,7 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
     }
 
     private boolean drawSign(DLGuiGraphics graphics, TextureId id, int x, int y, int w, int h) {
-        TextureCache.Handle texture = textures.get(new DefinedSpec(new TextureRef<>(Registries.TRAFFIC_SIGN, id)));
+        TextureCache.Handle texture = textures.get(new DefinedSpec(new TextureRef<>(ModRegistries.TRAFFIC_SIGN, id)));
         if (texture.state() != TextureCache.State.READY) {
             return false;
         }

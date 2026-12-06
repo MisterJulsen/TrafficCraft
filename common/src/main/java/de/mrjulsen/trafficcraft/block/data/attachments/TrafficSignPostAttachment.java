@@ -12,7 +12,6 @@ import de.mrjulsen.mcdragonlib.util.DLUtils;
 import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.entity.PostBlockEntity;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
-import de.mrjulsen.trafficcraft.data.texture.Registries;
 import de.mrjulsen.trafficcraft.data.texture.TextureAssets;
 import de.mrjulsen.trafficcraft.data.texture.TextureId;
 import de.mrjulsen.trafficcraft.data.texture.TextureRef;
@@ -25,7 +24,7 @@ import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
 import de.mrjulsen.trafficcraft.registry.ModRegistries;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
 import de.mrjulsen.trafficcraft.util.Utils;
-import de.mrjulsen.trafficcraft.z.DatapackRegistries;
+import de.mrjulsen.trafficcraft.registry.ModDatapackRegistries;
 import de.mrjulsen.trafficcraft.z.TrafficSignMeta;
 import de.mrjulsen.trafficcraft.z.TrafficSignShapeDefinition;
 import net.minecraft.core.BlockPos;
@@ -99,7 +98,7 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
             return Optional.empty();
         }
         Optional<ResourceLocation> shapeId = getMeta().flatMap(TrafficSignMeta::shapeId);
-        return shapeId.flatMap(id -> level.registryAccess().registry(DatapackRegistries.TRAFFIC_SIGN_SHAPES).flatMap(registry -> registry.getOptional(id)));
+        return shapeId.flatMap(id -> level.registryAccess().registry(ModDatapackRegistries.TRAFFIC_SIGN_SHAPES).flatMap(registry -> registry.getOptional(id)));
     }
 
     @Override
@@ -145,7 +144,7 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
 
         if (getMeta().map(TrafficSignMeta::drawBackground).orElse(false)) {
             if (backTexture == null || backTexture.isClosed()) {
-                backTexture = TextureCache.INSTANCE.acquire(new MaskedSpec(new DefinedSpec(new TextureRef<>(Registries.TRAFFIC_SIGN, textureId)), new PlainSpec(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "block/sign/blank"))));
+                backTexture = TextureCache.INSTANCE.acquire(new MaskedSpec(new DefinedSpec(new TextureRef<>(ModRegistries.TRAFFIC_SIGN, textureId)), new PlainSpec(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "block/sign/blank"))));
             }
             double bz = 9.0d * p - 0.5d;
             graphics.poseStack().pushPose();
@@ -203,7 +202,7 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
         if (sign != null || removed || textureId == null || level == null) {
             return;
         }
-        sign = TextureAssets.of(level).acquire(new TextureRef<>(Registries.TRAFFIC_SIGN, textureId), handle -> {
+        sign = TextureAssets.of(level).acquire(new TextureRef<>(ModRegistries.TRAFFIC_SIGN, textureId), handle -> {
             shape = null;
             if (level.isClientSide()) {
                 updateModel();
@@ -224,7 +223,7 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
             return null;
         }
         if (texture == null || texture.isClosed()) {
-            texture = TextureCache.INSTANCE.acquire(new DefinedSpec(new TextureRef<>(Registries.TRAFFIC_SIGN, textureId)), handle -> releaseBackTexture());
+            texture = TextureCache.INSTANCE.acquire(new DefinedSpec(new TextureRef<>(ModRegistries.TRAFFIC_SIGN, textureId)), handle -> releaseBackTexture());
         }
         return texture;
     }

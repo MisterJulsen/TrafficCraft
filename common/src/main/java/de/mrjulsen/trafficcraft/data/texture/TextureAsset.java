@@ -32,6 +32,10 @@ public record TextureAsset<M>(TextureType<M> type, M meta, Source source) {
         ).apply(instance, (meta, source) -> new TextureAsset<>(type, meta, source)));
     }
 
+
+
+
+    
     public sealed interface Source {
 
         MapCodec<Source> CODEC = Codec.mapEither(ResourceLocation.CODEC.fieldOf("asset_id"), Embedded.CODEC.fieldOf("texture_data")).xmap(

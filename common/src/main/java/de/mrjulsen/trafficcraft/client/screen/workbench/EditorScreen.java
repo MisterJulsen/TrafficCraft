@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import de.mrjulsen.trafficcraft.TrafficCraft;
+import de.mrjulsen.trafficcraft.registry.ModRegistries;
 import de.mrjulsen.trafficcraft.z.TrafficSignMeta;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -35,7 +36,6 @@ import de.mrjulsen.trafficcraft.client.screen.workbench.Canvas.EditorConfig;
 import de.mrjulsen.trafficcraft.client.widgets.trafficlight.OptionButton;
 import de.mrjulsen.trafficcraft.client.widgets.trafficlight.OptionsPanel;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
-import de.mrjulsen.trafficcraft.data.texture.Registries;
 import de.mrjulsen.trafficcraft.data.texture.TextureAsset;
 import de.mrjulsen.trafficcraft.data.texture.TextureId;
 import de.mrjulsen.trafficcraft.data.texture.TextureNetwork;
@@ -262,7 +262,7 @@ public class EditorScreen extends DLGuiComponent {
     private void saveTexture(NativeImage image, String name) throws IOException {
         TrafficSignMeta meta = new TrafficSignMeta(Optional.of(shape.getModelLocation()), TextUtils.text(name), TextUtils.empty(), "", false);
         TextureAsset.Source source = new TextureAsset.Source.Embedded(image.asByteArray(), image.getWidth(), image.getHeight());
-        TextureAsset<TrafficSignMeta> asset = new TextureAsset<>(Registries.TRAFFIC_SIGN, meta, source);
+        TextureAsset<TrafficSignMeta> asset = new TextureAsset<>(ModRegistries.TRAFFIC_SIGN, meta, source);
 
         TextureNetwork.save(asset).thenAcceptAsync(id -> {
             if (id.isPresent()) {

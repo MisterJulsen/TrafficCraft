@@ -12,12 +12,13 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 public final class TextureType<M> {
 
     private static final Map<ResourceLocation, TextureType<?>> registry = new ConcurrentHashMap<>();
 
-    public static <M> TextureType<M> register(ResourceLocation id, MapCodec<M> metaCodec, TextureDecoder decoder) {
+    public static <M> TextureType<M> register(ResourceLocation id, MapCodec<M> metaCodec, Supplier<TextureDecoder> decoder) {
         if (registry.containsKey(id)) {
             throw new IllegalArgumentException("Duplicate texture type: " + id);
         }
@@ -34,12 +35,16 @@ public final class TextureType<M> {
         return Collections.unmodifiableMap(registry);
     }
 
+
+
+
+
     private final ResourceLocation id;
     private final Codec<TextureAsset<M>> codec;
     private final ResourceKey<Registry<TextureAsset<M>>> registryKey;
-    private final TextureDecoder decoder;
+    private final Supplier<TextureDecoder> decoder;
 
-    private TextureType(ResourceLocation id, MapCodec<M> metaCodec, TextureDecoder decoder) {
+    private TextureType(ResourceLocation id, MapCodec<M> metaCodec, Supplier<TextureDecoder> decoder) {
         this.id = id;
         this.decoder = decoder;
         this.codec = TextureAsset.codec(this, metaCodec);
@@ -55,7 +60,7 @@ public final class TextureType<M> {
     }
 
     public TextureDecoder getDecoder() {
-        return decoder;
+        return decoder.get();
     }
 
     public ResourceKey<Registry<TextureAsset<M>>> getRegistryKey() {

@@ -1,6 +1,5 @@
 package de.mrjulsen.trafficcraft;
 
-import de.mrjulsen.trafficcraft.data.texture.Registries;
 import de.mrjulsen.trafficcraft.data.texture.ServerTextureAssets;
 import de.mrjulsen.trafficcraft.registry.*;
 import org.slf4j.Logger;
@@ -42,7 +41,6 @@ public final class TrafficCraft {
 
         TextureNetwork.init(TextureNetwork::canSave);
 
-        Registries.init();
         ServerTextureAssets.init();
         //ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ModCommonConfig.SPEC, MOD_ID + "-common.toml");
         CrossPlatform.registerConfig();

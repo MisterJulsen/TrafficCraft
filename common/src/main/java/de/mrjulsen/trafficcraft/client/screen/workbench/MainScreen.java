@@ -27,7 +27,6 @@ import de.mrjulsen.trafficcraft.client.ModGuiIcons;
 import de.mrjulsen.trafficcraft.client.screen.TrafficSignWorkbenchWindow;
 import de.mrjulsen.trafficcraft.client.widgets.trafficlight.OptionsPanel;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
-import de.mrjulsen.trafficcraft.data.texture.Registries;
 import de.mrjulsen.trafficcraft.data.texture.TextureAsset;
 import de.mrjulsen.trafficcraft.data.texture.TextureRef;
 import de.mrjulsen.trafficcraft.data.texture.client.ClientTextureAssets;
@@ -38,6 +37,7 @@ import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
 import de.mrjulsen.trafficcraft.network.packets.cts.PatternCatalogueDeletePacket;
 import de.mrjulsen.trafficcraft.network.packets.cts.PatternCatalogueIndexPacketGui;
 import de.mrjulsen.trafficcraft.registry.ModNetworkManager;
+import de.mrjulsen.trafficcraft.registry.ModRegistries;
 import de.mrjulsen.trafficcraft.z.TrafficSignMeta;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -158,7 +158,7 @@ public class MainScreen extends DLGuiComponent {
             return;
         }
         int index = PatternCatalogueItem.getSelectedIndex(win.getMenu().patternSlot.getItem());
-        ClientTextureAssets.INSTANCE.request(new TextureRef<>(Registries.TRAFFIC_SIGN, pattern.textureKey())).thenAcceptAsync(asset -> {
+        ClientTextureAssets.INSTANCE.request(new TextureRef<>(ModRegistries.TRAFFIC_SIGN, pattern.textureKey())).thenAcceptAsync(asset -> {
             if (!closed && pattern.equals(preview)) {
                 asset.ifPresent(x -> openEditor(x, pattern.name(), index));
             }
@@ -204,7 +204,7 @@ public class MainScreen extends DLGuiComponent {
         NamedTextureKey preview = this.preview;
         String label = "";
         if (preview != null) {
-            TextureCache.Handle texture = textures.get(new DefinedSpec(new TextureRef<>(Registries.TRAFFIC_SIGN, preview.textureKey())));
+            TextureCache.Handle texture = textures.get(new DefinedSpec(new TextureRef<>(ModRegistries.TRAFFIC_SIGN, preview.textureKey())));
             GuiUtils.drawTexture(texture.location(), graphics, width() / 2 - 50, 40, 100, 100, 0, 0, 1, 1, TextureFillMode.STRETCH, 1, 1);
         } else {
             label = emptyPattern.getString();

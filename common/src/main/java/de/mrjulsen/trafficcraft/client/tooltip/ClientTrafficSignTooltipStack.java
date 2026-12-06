@@ -8,10 +8,10 @@ import de.mrjulsen.mcdragonlib.util.DataCache;
 import de.mrjulsen.mcdragonlib.util.Pair;
 import de.mrjulsen.mcdragonlib.util.TextUtils;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
-import de.mrjulsen.trafficcraft.data.texture.Registries;
 import de.mrjulsen.trafficcraft.data.texture.TextureRef;
 import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
 import de.mrjulsen.trafficcraft.data.texture.client.spec.DefinedSpec;
+import de.mrjulsen.trafficcraft.registry.ModRegistries;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -100,7 +100,7 @@ public class ClientTrafficSignTooltipStack implements ClientTooltipComponent {
     }    
 
     private void renderTexture(GuiGraphics guiGraphics, int x, int y, NamedTextureKey data) {
-        TextureCache.Handle texture = textures.get(new DefinedSpec(new TextureRef<>(Registries.TRAFFIC_SIGN, data.textureKey())));
+        TextureCache.Handle texture = textures.get(new DefinedSpec(new TextureRef<>(ModRegistries.TRAFFIC_SIGN, data.textureKey())));
         if (texture.state() == TextureCache.State.READY) {
             guiGraphics.blit(texture.location(), x, y, 16, 16, 0, 0, 1, 1, 1, 1);
         }
