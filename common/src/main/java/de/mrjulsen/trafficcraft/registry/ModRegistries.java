@@ -15,8 +15,8 @@ public final class ModRegistries {
     public static final TextureType<TrafficSignMeta> TRAFFIC_SIGN = TextureType.register(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "traffic_signs"), TrafficSignMeta.CODEC, () -> ModClientRegistries.ARGB_DECODER);
 
 
-    public static final PostAttachmentRegistry.PostAttachmentRegistryObject<TrafficLightPostAttachment> TRAFFIC_LIGHT_POST_ATTACHMENT = PostAttachmentRegistry.register(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "traffic_light"), TrafficLightPostAttachment::new);
-    public static final PostAttachmentRegistry.PostAttachmentRegistryObject<TrafficSignPostAttachment> TRAFFIC_SIGN_POST_ATTACHMENT = PostAttachmentRegistry.register(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "traffic_sign"), TrafficSignPostAttachment::new);
+    public static final PostAttachmentRegistry.PostAttachmentRegistryObject<TrafficLightPostAttachment> TRAFFIC_LIGHT_POST_ATTACHMENT = PostAttachmentRegistry.register(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "traffic_light"), () -> ModBlocks.TRAFFIC_LIGHT.get().asItem(), TrafficLightPostAttachment::new);
+    public static final PostAttachmentRegistry.PostAttachmentRegistryObject<TrafficSignPostAttachment> TRAFFIC_SIGN_POST_ATTACHMENT = PostAttachmentRegistry.register(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "traffic_sign"), () -> ModBlocks.TRAFFIC_SIGN.get().asItem(), TrafficSignPostAttachment::new);
 
 
     public static void init() {

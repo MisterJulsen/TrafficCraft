@@ -1,24 +1,40 @@
 package de.mrjulsen.trafficcraft.block;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
+import de.mrjulsen.mcdragonlib.client.util.ClientUtils;
+import de.mrjulsen.mcdragonlib.util.DLUtils;
 import de.mrjulsen.mcdragonlib.util.MapCache;
+import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.data.ITrafficPostLike;
 import de.mrjulsen.trafficcraft.block.data.attachments.*;
 import de.mrjulsen.trafficcraft.block.entity.PostBlockEntity;
+import de.mrjulsen.trafficcraft.data.IBlockExtension;
 import de.mrjulsen.trafficcraft.registry.ModBlockEntities;
 import de.mrjulsen.trafficcraft.registry.ModBlockTags;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
+import de.mrjulsen.trafficcraft.util.Utils;
 import de.mrjulsen.trafficcraft.util.VoxelShapeRotator;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.TerrainParticle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.SectionPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -32,10 +48,14 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -44,7 +64,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
-public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWaterloggedBlock, ITrafficPostLike {
+public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWaterloggedBlock, ITrafficPostLike, IBlockExtension {
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
@@ -258,11 +278,93 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
     }
 
     @Override
+    public boolean trafficcraft$onDestroyed(BlockState state, Level level, BlockPos pos, Player player) {
+        VoxelShape shape = getShape(state, level, pos, CollisionContext.empty());
+        BlockHitResult hit = shape.clip(player.getEyePosition(), player.getEyePosition().add(player.getLookAngle().scale(TrafficCraft.blockReach(player))), pos);
+        if (hit == null) {
+            return false;
+        }
+
+        return getAttachmentAt(level, state, pos, hit).map(res -> {
+            res.blockEntity().getAttachments().values().remove(res.attachment());
+            res.blockEntity().notifyUpdate();
+            level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
+
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+            if (!player.getAbilities().instabuild) {
+                for (ItemStack stack : res.attachment().getDrops(level, state, pos, player)) {
+                    Block.popResourceFromFace(level, pos, res.attachment().getProperties().getDirection(), stack);
+                }
+            }
+
+            if (level instanceof ClientLevel lvl) {
+                destroy(lvl, pos, state, res.attachment());
+                SoundType soundtype = res.attachment().getProperties().getSoundType();
+                level.playLocalSound(pos, soundtype.getBreakSound(), SoundSource.BLOCKS, (soundtype.getVolume() + 1.0F) / 2.0F, soundtype.getPitch() * 0.8F, false);
+
+            }
+            return true;
+        }).orElse(false);
+    }
+
+    public void destroy(ClientLevel level, BlockPos pos, BlockState state, IPostAttachment<?> attachments) {
+        if (!(level.getBlockEntity(pos) instanceof PostBlockEntity be)) {
+            return;
+        }
+
+        AABB aabb = getAttachmentShape(state, level, pos, be, attachments).bounds();
+        double d = aabb.minX;
+        double e = aabb.minY;
+        double f = aabb.minZ;
+        double g = aabb.maxX;
+        double h = aabb.maxY;
+        double m = aabb.maxZ;
+
+        double d1 = Math.min(1.0F, g - d);
+        double d2 = Math.min(1.0F, h - e);
+        double d3 = Math.min(1.0F, m - f);
+        int i = Math.max(2, Mth.ceil(d1 / (double)0.25F));
+        int j = Math.max(2, Mth.ceil(d2 / (double)0.25F));
+        int k = Math.max(2, Mth.ceil(d3 / (double)0.25F));
+
+        for(int l = 0; l < i; ++l) {
+            for(int i1 = 0; i1 < j; ++i1) {
+                for(int j1 = 0; j1 < k; ++j1) {
+                    double d4 = ((double)l + (double)0.5F) / (double)i;
+                    double d5 = ((double)i1 + (double)0.5F) / (double)j;
+                    double d6 = ((double)j1 + (double)0.5F) / (double)k;
+                    double d7 = d4 * d1 + d;
+                    double d8 = d5 * d2 + e;
+                    double d9 = d6 * d3 + f;
+                    TerrainParticle p = new TerrainParticle(level, (double)pos.getX() + d7, (double)pos.getY() + d8, (double)pos.getZ() + d9, d4 - (double)0.5F, d5 - (double)0.5F, d6 - (double)0.5F, state, pos);
+                    Minecraft.getInstance().particleEngine.add(p);
+                }
+            }
+        }
+    }
+
+    @Override
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        List<ItemStack> drops = new ArrayList<>(super.getDrops(state, params));
+        BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        if (be instanceof IAttachableBlockEntity abe) {
+            for (IPostAttachment<?> attachment : abe.getAttachments().values()) {
+                for (ItemStack stack : attachment.getDrops(params.getLevel(), state, be.getBlockPos(), null)) {
+                    Block.popResourceFromFace(params.getLevel(), be.getBlockPos(), attachment.getProperties().getDirection(), stack);
+                }
+            }
+        }
+
+        return drops;
+    }
+
+    @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         Vec3 localPos = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
 
         if (level.getBlockEntity(pos) instanceof PostBlockEntity be) {
-            for (Map.Entry<Direction, IPostAttachment<?>> entry : be.getAttachments().entrySet()) {
+            Map<Direction, IPostAttachment<?>> map = Map.copyOf(be.getAttachments());
+            for (Map.Entry<Direction, IPostAttachment<?>> entry : map.entrySet()) {
                 IPostAttachment<?> attachment = entry.getValue();
                 VoxelShape shape = getAttachmentShape(state, level, pos, be, attachment);
 
@@ -275,18 +377,46 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
                 }
             }
 
-            if (player.getItemInHand(hand).getItem() instanceof BlockItem bi && bi.getBlock() instanceof TrafficLightBlock t) {
-                be.getAttachments().put(hit.getDirection(), new TrafficLightPostAttachment(new PostAttachmentRegistry.PostAttachmentContext<>(be, hit.getDirection())));
-                level.setBlock(pos, state, Block.UPDATE_ALL);
+            ItemStack stack = player.getItemInHand(hand);
+            if (PostAttachmentRegistry.getForItem(stack.getItem()).map(obj -> {
+                IPostAttachment<?> attachment = obj.factory().create(new PostAttachmentRegistry.Properties(be, hit.getDirection()));
+                be.getAttachments().put(hit.getDirection(), attachment);
+                be.notifyUpdate();
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
-                return InteractionResult.SUCCESS;
-            } else if (player.getItemInHand(hand).getItem() instanceof BlockItem bi && bi.getBlock() instanceof TrafficSignBlock t) {
-                be.getAttachments().put(hit.getDirection(), new TrafficSignPostAttachment(new PostAttachmentRegistry.PostAttachmentContext<>(be, hit.getDirection())));
-                level.setBlock(pos, state, Block.UPDATE_ALL);
-                level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
+
+                SoundType soundtype = attachment.getProperties().getSoundType();
+                level.playSound(player, pos, soundtype.getPlaceSound(), SoundSource.BLOCKS, (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
+                level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+
+                if (!player.getAbilities().instabuild) {
+                    attachment.consumeItemsOnPlace(level, state, pos, player, stack);
+                }
+                return true;
+            }).orElse(false)) {
                 return InteractionResult.SUCCESS;
             }
         }
         return super.use(state, level, pos, player, hand, hit);
+    }
+
+    private record AttachmentResult(PostBlockEntity blockEntity, IPostAttachment<?> attachment) {}
+    private Optional<AttachmentResult> getAttachmentAt(Level level, BlockState state, BlockPos pos, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof PostBlockEntity be) {
+            Vec3 localPos = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
+            Map<Direction, IPostAttachment<?>> map = Map.copyOf(be.getAttachments());
+            for (Map.Entry<Direction, IPostAttachment<?>> entry : map.entrySet()) {
+                IPostAttachment<?> attachment = entry.getValue();
+                VoxelShape shape = getAttachmentShape(state, level, pos, be, attachment);
+
+                boolean isHit = shape.toAabbs().stream()
+                        .map(bb -> bb.inflate(0.002))
+                        .anyMatch(bb -> bb.contains(localPos));
+
+                if (isHit) {
+                    return Optional.of(new AttachmentResult(be, attachment));
+                }
+            }
+        }
+        return Optional.empty();
     }
 }

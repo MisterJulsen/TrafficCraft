@@ -10,6 +10,7 @@ import de.mrjulsen.mcdragonlib.client.util.RenderUtils;
 import de.mrjulsen.mcdragonlib.util.DLColor;
 import de.mrjulsen.mcdragonlib.util.DLUtils;
 import de.mrjulsen.trafficcraft.TrafficCraft;
+import de.mrjulsen.trafficcraft.block.data.TrafficSignShape;
 import de.mrjulsen.trafficcraft.block.entity.PostBlockEntity;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
 import de.mrjulsen.trafficcraft.data.texture.TextureAssets;
@@ -18,7 +19,9 @@ import de.mrjulsen.trafficcraft.data.texture.TextureRef;
 import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
 import de.mrjulsen.trafficcraft.data.texture.client.spec.*;
 import de.mrjulsen.trafficcraft.item.CreativePatternCatalogueItem;
+import de.mrjulsen.trafficcraft.item.HammerItem;
 import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
+import de.mrjulsen.trafficcraft.item.WrenchItem;
 import de.mrjulsen.trafficcraft.registry.ModRegistries;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
 import de.mrjulsen.trafficcraft.util.Utils;
@@ -39,6 +42,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -64,8 +68,8 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
     private TextureCache.Handle texture;
     private TextureCache.Handle backTexture;
 
-    public TrafficSignPostAttachment(PostAttachmentRegistry.PostAttachmentContext<?> context) {
-        super(context);
+    public TrafficSignPostAttachment(PostAttachmentRegistry.Properties context) {
+        super(context.soundType(SoundType.LANTERN));
     }
 
     @Override
@@ -104,7 +108,7 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
     public Mesh getModel(BlockState state, RandomSource random, ModelContext context) {
         return getShapeDefinition()
                 .<Mesh>map(def -> BasicMesh.fromLocation(def.modelId(), random))
-                .orElseGet(BasicMesh::new);
+                .orElseGet(() -> BasicMesh.fromLocation(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "block/sign/square"), random));
     }
 
     @Override
@@ -132,13 +136,14 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
             return;
         }
 
-        double p = 1 / 16f;
-        double z = 2d * p;//this.voxelShape == TrafficSignShape.MISC ? p : 1.5d * p;
+        double px = 1 / 16f;
+        double rad = Math.toRadians(Math.abs(getRotation()));
+        double z = getMeta().map(TrafficSignMeta::isNoShape).orElse(true) ? px * (Math.cos(rad) + Math.sin(rad)) : 2 * px;
         graphics.poseStack().pushPose();
         graphics.poseStack().scale(16, 16, 16);
         graphics.poseStack().translate(0.5f, 0.5f, 0.5f);
         graphics.poseStack().translate(-0.5d, -0.5d, z + 0.002d);
-        RenderUtils.renderTexture(tex.location(), graphics, new Vector3f(0), 1, 1, 0, 0, 1, 1, getDirection(), DLColor.WHITE, graphics.packedLight(), true);
+        RenderUtils.renderTexture(tex.location(), graphics, new Vector3f(0), 1, 1, 0, 0, 1, 1, properties.getDirection(), DLColor.WHITE, graphics.packedLight(), true);
         graphics.poseStack().popPose();
 
         if (getMeta().map(TrafficSignMeta::drawBackground).orElse(false)) {
@@ -147,23 +152,22 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
                         .then(s -> new MaskedSpec(s, new PlainSpec(BACKGROUND_TEXTURE)))
                         .then(MirroredSpec::new));
             }
-            double bz = 9.0d * p - 0.5d;
+            double bz = getMeta().map(TrafficSignMeta::isNoShape).orElse(true) ? px * (Math.cos(rad) + Math.sin(rad)) : 2 * px;
             graphics.poseStack().pushPose();
             graphics.poseStack().scale(16, 16, 16);
             graphics.poseStack().translate(0.5f, 0.5f, 0.5f);
             graphics.poseStack().mulPose(Axis.YP.rotationDegrees(180));
-            graphics.poseStack().translate(-0.5d, -0.5d, -(p * 2) + bz - 0.002d);
-            RenderUtils.renderTexture(backTexture.location(), graphics, new Vector3f(0), 1, 1, 0, 0, 1, 1, getDirection().getOpposite(), DLColor.WHITE, graphics.packedLight(), true);
+            graphics.poseStack().translate(-0.5d, -0.5d, -z - 0.002d);
+            RenderUtils.renderTexture(backTexture.location(), graphics, new Vector3f(0), 1, 1, 0, 0, 1, 1, getProperties().getDirection().getOpposite(), DLColor.WHITE, graphics.packedLight(), true);
             graphics.poseStack().popPose();
         }
     }
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        ItemStack stack = player.getInventory().getSelected();
-        Item item = stack.getItem();
+        ItemStack stack = player.getItemInHand(hand);
 
-        if (item instanceof PatternCatalogueItem) {
+        if (stack.getItem() instanceof PatternCatalogueItem item) {
             NamedTextureKey pattern = item instanceof CreativePatternCatalogueItem && CreativePatternCatalogueItem.shouldUseCustomPattern(stack)
                     ? CreativePatternCatalogueItem.getCustomImage(stack)
                     : PatternCatalogueItem.getSelectedPattern(stack);

@@ -16,4 +16,5 @@ public final class ModDatapackRegistries {
     private ModDatapackRegistries() {}
 
     public static final ResourceKey<Registry<TrafficSignShapeDefinition>> TRAFFIC_SIGN_SHAPES = ResourceKey.createRegistryKey(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "sign_shapes"));
+
 }

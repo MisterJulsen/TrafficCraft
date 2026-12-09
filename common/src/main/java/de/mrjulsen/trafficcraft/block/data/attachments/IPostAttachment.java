@@ -6,7 +6,6 @@ import de.mrjulsen.mcdragonlib.client.model.mesh.Mesh;
 import de.mrjulsen.mcdragonlib.data.INBTSerializable;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -15,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -23,9 +21,9 @@ import java.util.List;
 
 public interface IPostAttachment<T extends IPostAttachment<T>> extends INBTSerializable {
 
-    Direction getDirection();
     float getRotation();
     PostAttachmentRegistry.PostAttachmentRegistryObject<T> getRegistryType();
+    PostAttachmentRegistry.Properties getProperties();
 
     Mesh getModel(BlockState state, RandomSource random, ModelContext context);
     VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos);
@@ -36,8 +34,12 @@ public interface IPostAttachment<T extends IPostAttachment<T>> extends INBTSeria
 
     default void renderAdditional(BERGraphics<?> graphics, float partialTick) {}
 
-    default List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        return List.of();
+    default List<ItemStack> getDrops(Level level, BlockState state, BlockPos pos, Player player) {
+        return List.of(new ItemStack(getRegistryType().item().get()));
+    }
+
+    default void consumeItemsOnPlace(Level level, BlockState state, BlockPos pos, Player player, ItemStack stack) {
+        stack.shrink(1);
     }
 
     default void tick(Level level, BlockPos pos) {}

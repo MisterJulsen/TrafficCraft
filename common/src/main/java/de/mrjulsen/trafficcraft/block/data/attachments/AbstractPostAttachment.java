@@ -1,5 +1,6 @@
 package de.mrjulsen.trafficcraft.block.data.attachments;
 
+import de.mrjulsen.mcdragonlib.block.DLSyncedBlockEntity;
 import de.mrjulsen.mcdragonlib.util.math.MathUtils;
 import de.mrjulsen.trafficcraft.block.TrafficSignPostBlock;
 import de.mrjulsen.trafficcraft.registry.ModItemTags;
@@ -22,20 +23,19 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
     private static final String NBT_DATA = "Data";
     private static final String NBT_ROTATION = "Rotation";
 
-    private final PostAttachmentRegistry.PostAttachmentContext<?> context;
+    protected final PostAttachmentRegistry.Properties properties;
     private float rotation;
 
-    public AbstractPostAttachment(PostAttachmentRegistry.PostAttachmentContext<?> context) {
-        this.context = context;
+    public AbstractPostAttachment(PostAttachmentRegistry.Properties properties) {
+        this.properties = properties;
     }
 
-    public final <B extends BlockEntity & IAttachableBlockEntity> B getBlockEntity() {
-        return (B)context.blockEntity();
+    public PostAttachmentRegistry.Properties getProperties() {
+        return properties;
     }
 
-    @Override
-    public final Direction getDirection() {
-        return context.direction();
+    public final <B extends DLSyncedBlockEntity & IAttachableBlockEntity> B getBlockEntity() {
+        return properties.getBlockEntity();
     }
 
     @Override
@@ -45,6 +45,7 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
 
     public final void setRotation(float rotation) {
         this.rotation = rotation;
+        getBlockEntity().notifyUpdate();
     }
 
     public final void updateModel() {
@@ -52,14 +53,16 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
         if (level != null) {
             BlockState state = getBlockEntity().getBlockState();
             BlockPos pos = getBlockEntity().getBlockPos();
-            level.setBlock(pos, state, Block.UPDATE_ALL);
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
         }
     }
 
+
+
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+
         if (player.getItemInHand(hand).is(ModItemTags.WRENCHES)) {
-            Direction dir = getDirection();
+            Direction dir = properties.getDirection();
             float rotation = getRotation();
             Direction.Axis axis = getBlockEntity().getBlockState().getValue(TrafficSignPostBlock.AXIS);
             Vec3 hitVec = hit.getLocation().subtract(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
@@ -81,15 +84,16 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
                 case X, Z -> -hitVec.y;
             };
 
-            if (!level.isClientSide()) {
-                float newRot;
-                if (local < 0) {
-                    newRot = rotation + 22.5f;
-                } else {
-                    newRot = rotation - 22.5f;
-                }
-                newRot = MathUtils.clamp(newRot, -45f, 45f);
-                setRotation(newRot);
+            float newRot;
+            if (local < 0) {
+                newRot = rotation + 22.5f;
+            } else {
+                newRot = rotation - 22.5f;
+            }
+            newRot = MathUtils.clamp(newRot, -45f, 45f);
+            setRotation(newRot);
+
+            if (level.isClientSide()) {
                 updateModel();
             }
             return InteractionResult.SUCCESS;

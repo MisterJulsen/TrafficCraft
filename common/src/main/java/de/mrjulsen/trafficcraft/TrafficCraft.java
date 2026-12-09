@@ -2,6 +2,7 @@ package de.mrjulsen.trafficcraft;
 
 import de.mrjulsen.trafficcraft.data.texture.ServerTextureAssets;
 import de.mrjulsen.trafficcraft.registry.*;
+import net.minecraft.world.entity.player.Player;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
@@ -47,5 +48,9 @@ public final class TrafficCraft {
 
 
         //ReloadListenerRegistry.register(PackType.SERVER_DATA, TrafficSignLoader.INSTANCE);
+    }
+
+    public static double blockReach(Player player) {
+        return player.isCreative() ? 5 : 4.5f;
     }
 }

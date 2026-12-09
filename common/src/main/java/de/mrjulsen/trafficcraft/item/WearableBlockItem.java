@@ -1,5 +1,7 @@
 package de.mrjulsen.trafficcraft.item;
 
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import dev.architectury.extensions.ItemExtension;
@@ -17,7 +19,7 @@ public class WearableBlockItem extends BlockItem implements Equipable, ItemExten
         super(pBlock, pProperties);
 		DispenserBlock.registerBehavior(this, ArmorItem.DISPENSE_ITEM_BEHAVIOR);
     }
-    
+
     @Override
     public @Nullable EquipmentSlot getCustomEquipmentSlot(ItemStack stack) {
         return EquipmentSlot.HEAD;

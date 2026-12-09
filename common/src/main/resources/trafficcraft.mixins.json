@@ -6,11 +6,13 @@
     "client": [
         "ClientTooltipComponentMixin",
         "MinecraftAccessor",
-        "MinecraftMixin"
+        "MinecraftMixin",
+        "MultiPlayerGameModeMixin"
     ],
     "mixins": [
         "BlockGetterMixin",
-        "LevelRendererAccessor"
+        "LevelRendererAccessor",
+        "ServerPlayerGameModeMixin"
     ],
     "injectors": {
         "defaultRequire": 1

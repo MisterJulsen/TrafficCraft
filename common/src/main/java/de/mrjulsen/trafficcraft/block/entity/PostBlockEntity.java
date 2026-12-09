@@ -29,7 +29,6 @@ public class PostBlockEntity extends DLSyncedBlockEntity implements ICustomModel
     public record AttachmentModelData(IPostAttachment<?> attachment, Quaternionf rotation) {}
 
     public static final ModelContext.ModelProperty<AttachmentModelData[]> PROPERTY_ATTACHMENTS = new ModelContext.ModelProperty<>();
-
     private static final String NBT_ATTACHMENTS = "Attachments";
 
     private final Map<Direction, IPostAttachment<?>> attachments = new ConcurrentHashMap<>();
@@ -57,7 +56,7 @@ public class PostBlockEntity extends DLSyncedBlockEntity implements ICustomModel
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        Map<Direction, IPostAttachment<?>> data = Utils.getMapWithKey(tag, NBT_ATTACHMENTS, Direction::byName, (v, k) -> PostAttachmentRegistry.load(v, new PostAttachmentRegistry.PostAttachmentContext<>(this, k)).orElse(null));
+        Map<Direction, IPostAttachment<?>> data = Utils.getMapWithKey(tag, NBT_ATTACHMENTS, Direction::byName, (v, k) -> PostAttachmentRegistry.load(v, new PostAttachmentRegistry.Properties(this, k)).orElse(null));
 
         List<IPostAttachment<?>> oldAttachments = List.copyOf(this.attachments.values());
         this.attachments.clear();
@@ -69,7 +68,6 @@ public class PostBlockEntity extends DLSyncedBlockEntity implements ICustomModel
 
         if (level != null) {
             this.attachments.values().forEach(x -> x.onLoad(level, worldPosition));
-            // Release the old attachments last, so that textures that are still in use stay loaded.
             oldAttachments.forEach(x -> x.onRemoved(level, worldPosition));
         }
     }
@@ -77,7 +75,6 @@ public class PostBlockEntity extends DLSyncedBlockEntity implements ICustomModel
     @Override
     public void setLevel(Level level) {
         super.setLevel(level);
-        // When a chunk is loaded on the server, the block entity is loaded before it gets its level.
         this.attachments.values().forEach(x -> x.onLoad(level, worldPosition));
     }
 
@@ -100,10 +97,10 @@ public class PostBlockEntity extends DLSyncedBlockEntity implements ICustomModel
     }
 
     public Quaternionf getAttachmentRotation(IPostAttachment<?> attachment, Direction.Axis postAxis) {
-        Direction realDirection = attachment.getDirection().getAxis() == Direction.Axis.Z ? attachment.getDirection().getOpposite() : attachment.getDirection();
+        Direction realDirection = attachment.getProperties().getDirection().getAxis() == Direction.Axis.Z ? attachment.getProperties().getDirection().getOpposite() : attachment.getProperties().getDirection();
 
         Quaternionf extraRot = new Quaternionf();
-        if (attachment.getDirection().getAxis() != postAxis) {
+        if (attachment.getProperties().getDirection().getAxis() != postAxis) {
             switch (postAxis) {
                 case X, Z -> extraRot.rotateX((float) Math.toRadians(attachment.getRotation()));
                 default -> extraRot.rotateY((float) Math.toRadians(attachment.getRotation()));
