@@ -114,7 +114,7 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
 
     @Override
     public AttachmentArea requiredSpace() {
-        return new AttachmentArea(1, 16);
+        return new AttachmentArea(1, 16, 16);
     }
 
     @Override

@@ -1,7 +1,10 @@
 package de.mrjulsen.trafficcraft.block.data.attachments;
 
+import de.mrjulsen.mcdragonlib.util.math.MathUtils;
 import de.mrjulsen.mcdragonlib.util.math.Point;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 import java.util.Map;
@@ -36,16 +39,17 @@ public interface IAttachableBlockEntity {
     }
 
 
-    default boolean checkOverlap(IPostAttachment<?> attachment, float rot) {
+    default boolean checkOverlap(Direction.Axis axis, IPostAttachment<?> attachment, float rot) {
         for (IPostAttachment<?> att : getAttachments().values()) {
             if (att == attachment) continue;
-            if (checkOverlap(att, att.getRotation(), attachment, rot)) {
+            if (checkOverlap(axis, att, att.getRotation(), attachment, rot)) {
                 return true;
             }
         }
         return false;
     }
 
+    /*
     default boolean checkOverlap(IPostAttachment<?> attachmentA, float rotA, IPostAttachment<?> attachmentB, float rotB) {
         double yawA = -attachmentA.getProperties().getDirection().toYRot() + rotA;
         double yawB = -attachmentB.getProperties().getDirection().toYRot() + rotB;
@@ -58,6 +62,14 @@ public interface IAttachableBlockEntity {
 
         double delta = ((yawA - yawB + 180 + 360) % 360) - 180;
         return Math.abs(delta) < a + b;
+    }
+
+     */
+    default boolean checkOverlap(Direction.Axis axis, IPostAttachment<?> attachmentA, float rotA, IPostAttachment<?> attachmentB, float rotB) {
+        Vec3 facingA = attachmentA.getFacingVector(axis, rotA);
+        Vec3 facingB = attachmentB.getFacingVector(axis, rotB);
+        double delta = Math.toDegrees(Math.acos(MathUtils.clamp(facingA.dot(facingB), -1, 1)));
+        return delta < attachmentA.requiredSpace().halfAngle(axis) + attachmentB.requiredSpace().halfAngle(axis);
     }
 
 }

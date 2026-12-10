@@ -69,7 +69,7 @@ public class TrafficLightPostAttachment extends AbstractPostAttachment<TrafficLi
 
     @Override
     public AttachmentArea requiredSpace() {
-        return new AttachmentArea(4, 8);
+        return new AttachmentArea(4, 8, 16);
     }
 
     @Override

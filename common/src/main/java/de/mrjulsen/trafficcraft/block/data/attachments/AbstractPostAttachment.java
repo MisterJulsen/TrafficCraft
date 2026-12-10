@@ -13,7 +13,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -67,26 +66,16 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
             Direction.Axis axis = getBlockEntity().getBlockState().getValue(TrafficSignPostBlock.AXIS);
             Vec3 hitVec = hit.getLocation().subtract(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
 
-            float totalYaw = 180f - dir.toYRot() + rotation;
-            double rad = Math.toRadians(totalYaw);
-            double cos = Math.cos(rad);
-            double sin = -Math.sin(rad);
-
-            double local = switch (axis) {
-                case Y -> cos * hitVec.x + sin * hitVec.z;
-                case X, Z -> -hitVec.y;
-                default -> 0;
-            };
-
+            double side = hitVec.dot(getFacingVector(axis, rotation).cross(getRotationAxis(axis)));
             float newRot;
-            if (local < 0) {
+            if (side < 0) {
                 newRot = rotation + 22.5f;
             } else {
                 newRot = rotation - 22.5f;
             }
             newRot = MathUtils.clamp(newRot, -45f, 45f);
 
-            if (getBlockEntity().checkOverlap(this, newRot)) {
+            if (getBlockEntity().checkOverlap(axis, this, newRot)) {
                 return InteractionResult.FAIL;
             }
 

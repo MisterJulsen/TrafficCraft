@@ -381,10 +381,12 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
             }
 
             ItemStack stack = player.getItemInHand(hand);
+            Axis axis = be.getBlockState().getValue(TrafficSignPostBlock.AXIS);
+
             if (hit.getDirection().getAxis() != Axis.Y && PostAttachmentRegistry.getForItem(stack.getItem()).map(obj -> {
                 IPostAttachment<?> attachment = obj.factory().create(new PostAttachmentRegistry.Properties(be, hit.getDirection()));
 
-                if (be.checkOverlap(attachment, attachment.getRotation())) {
+                if (be.checkOverlap(axis, attachment, attachment.getRotation())) {
                     return false;
                 }
 
