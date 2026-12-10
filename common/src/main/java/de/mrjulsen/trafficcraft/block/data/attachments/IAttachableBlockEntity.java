@@ -1,6 +1,8 @@
 package de.mrjulsen.trafficcraft.block.data.attachments;
 
+import de.mrjulsen.mcdragonlib.util.math.Point;
 import net.minecraft.core.Direction;
+import org.joml.Quaternionf;
 
 import java.util.Map;
 import java.util.Optional;
@@ -14,6 +16,48 @@ public interface IAttachableBlockEntity {
             return Optional.empty();
         }
         return Optional.ofNullable(getAttachments().get(direction));
+    }
+
+    static Quaternionf getAttachmentRotation(IPostAttachment<?> attachment, Direction.Axis postAxis) {
+        Direction realDirection = attachment.getProperties().getDirection().getAxis() == Direction.Axis.Z ? attachment.getProperties().getDirection().getOpposite() : attachment.getProperties().getDirection();
+
+        Quaternionf extraRot = new Quaternionf();
+        if (attachment.getProperties().getDirection().getAxis() != postAxis) {
+            switch (postAxis) {
+                case X, Z -> extraRot.rotateX((float) Math.toRadians(attachment.getRotation()));
+                default -> extraRot.rotateY((float) Math.toRadians(attachment.getRotation()));
+            }
+        }
+
+        Quaternionf yRot = new Quaternionf();
+        yRot.rotateY((float) Math.toRadians(realDirection.toYRot()));
+        yRot.mul(extraRot);
+        return yRot;
+    }
+
+
+    default boolean checkOverlap(IPostAttachment<?> attachment, float rot) {
+        for (IPostAttachment<?> att : getAttachments().values()) {
+            if (att == attachment) continue;
+            if (checkOverlap(att, att.getRotation(), attachment, rot)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    default boolean checkOverlap(IPostAttachment<?> attachmentA, float rotA, IPostAttachment<?> attachmentB, float rotB) {
+        double yawA = -attachmentA.getProperties().getDirection().toYRot() + rotA;
+        double yawB = -attachmentB.getProperties().getDirection().toYRot() + rotB;
+
+        IPostAttachment.AttachmentArea pA = attachmentA.requiredSpace();
+        double a = Math.toDegrees(Math.atan(pA.width() / 2D / pA.offset()));
+
+        IPostAttachment.AttachmentArea pB = attachmentB.requiredSpace();
+        double b = Math.toDegrees(Math.atan(pB.width() / 2D / pB.offset()));
+
+        double delta = ((yawA - yawB + 180 + 360) % 360) - 180;
+        return Math.abs(delta) < a + b;
     }
 
 }

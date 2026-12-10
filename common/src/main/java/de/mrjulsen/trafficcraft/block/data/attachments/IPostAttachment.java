@@ -4,6 +4,7 @@ import de.mrjulsen.mcdragonlib.client.ber.BERGraphics;
 import de.mrjulsen.mcdragonlib.client.model.ModelContext;
 import de.mrjulsen.mcdragonlib.client.model.mesh.Mesh;
 import de.mrjulsen.mcdragonlib.data.INBTSerializable;
+import de.mrjulsen.mcdragonlib.util.math.Point;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -21,9 +22,12 @@ import java.util.List;
 
 public interface IPostAttachment<T extends IPostAttachment<T>> extends INBTSerializable {
 
+    record AttachmentArea(double offset, double width) {}
+
     float getRotation();
     PostAttachmentRegistry.PostAttachmentRegistryObject<T> getRegistryType();
     PostAttachmentRegistry.Properties getProperties();
+    AttachmentArea requiredSpace();
 
     Mesh getModel(BlockState state, RandomSource random, ModelContext context);
     VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos);

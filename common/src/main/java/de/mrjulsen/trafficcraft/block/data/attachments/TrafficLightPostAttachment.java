@@ -10,6 +10,7 @@ import de.mrjulsen.mcdragonlib.client.model.mesh.Mesh;
 import de.mrjulsen.mcdragonlib.util.DLColor;
 import de.mrjulsen.mcdragonlib.util.DLUtils;
 import de.mrjulsen.mcdragonlib.util.math.MathUtils;
+import de.mrjulsen.mcdragonlib.util.math.Point;
 import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.data.TrafficLightColor;
 import de.mrjulsen.trafficcraft.block.data.TrafficLightIcon;
@@ -64,6 +65,11 @@ public class TrafficLightPostAttachment extends AbstractPostAttachment<TrafficLi
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos) {
         return SHAPE;
+    }
+
+    @Override
+    public AttachmentArea requiredSpace() {
+        return new AttachmentArea(4, 8);
     }
 
     @Override

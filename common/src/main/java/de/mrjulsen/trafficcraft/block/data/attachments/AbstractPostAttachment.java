@@ -67,14 +67,7 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
             Direction.Axis axis = getBlockEntity().getBlockState().getValue(TrafficSignPostBlock.AXIS);
             Vec3 hitVec = hit.getLocation().subtract(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
 
-            float dirYaw = switch (dir) {
-                case WEST -> 90f;
-                case SOUTH -> 180f;
-                case EAST -> 270f;
-                default -> 0f;
-            };
-            float totalYaw = dirYaw + rotation;
-
+            float totalYaw = 180f - dir.toYRot() + rotation;
             double rad = Math.toRadians(totalYaw);
             double cos = Math.cos(rad);
             double sin = -Math.sin(rad);
@@ -82,6 +75,7 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
             double local = switch (axis) {
                 case Y -> cos * hitVec.x + sin * hitVec.z;
                 case X, Z -> -hitVec.y;
+                default -> 0;
             };
 
             float newRot;
@@ -91,8 +85,12 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
                 newRot = rotation - 22.5f;
             }
             newRot = MathUtils.clamp(newRot, -45f, 45f);
-            setRotation(newRot);
 
+            if (getBlockEntity().checkOverlap(this, newRot)) {
+                return InteractionResult.FAIL;
+            }
+
+            setRotation(newRot);
             if (level.isClientSide()) {
                 updateModel();
             }

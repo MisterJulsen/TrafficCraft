@@ -9,6 +9,7 @@ import de.mrjulsen.mcdragonlib.client.model.mesh.Mesh;
 import de.mrjulsen.mcdragonlib.client.util.RenderUtils;
 import de.mrjulsen.mcdragonlib.util.DLColor;
 import de.mrjulsen.mcdragonlib.util.DLUtils;
+import de.mrjulsen.mcdragonlib.util.math.Point;
 import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.data.TrafficSignShape;
 import de.mrjulsen.trafficcraft.block.entity.PostBlockEntity;
@@ -112,6 +113,11 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
     }
 
     @Override
+    public AttachmentArea requiredSpace() {
+        return new AttachmentArea(1, 16);
+    }
+
+    @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos) {
         VoxelShape shape = this.shape;
         if (shape == null) {
@@ -161,6 +167,10 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
             RenderUtils.renderTexture(backTexture.location(), graphics, new Vector3f(0), 1, 1, 0, 0, 1, 1, getProperties().getDirection().getOpposite(), DLColor.WHITE, graphics.packedLight(), true);
             graphics.poseStack().popPose();
         }
+
+
+
+
     }
 
     @Override

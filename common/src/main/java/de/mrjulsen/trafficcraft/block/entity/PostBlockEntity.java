@@ -89,28 +89,11 @@ public class PostBlockEntity extends DLSyncedBlockEntity implements ICustomModel
         }
 
         for (Map.Entry<Direction, IPostAttachment<?>> entry : this.attachments.entrySet()) {
-            attachmentsList.add(new AttachmentModelData(entry.getValue(), getAttachmentRotation(entry.getValue(), postAxis)));
+            attachmentsList.add(new AttachmentModelData(entry.getValue(), IAttachableBlockEntity.getAttachmentRotation(entry.getValue(), postAxis)));
         }
         return ModelContext.builder()
                 .with(PROPERTY_ATTACHMENTS, attachmentsList.toArray(new AttachmentModelData[0]))
                 .build();
-    }
-
-    public Quaternionf getAttachmentRotation(IPostAttachment<?> attachment, Direction.Axis postAxis) {
-        Direction realDirection = attachment.getProperties().getDirection().getAxis() == Direction.Axis.Z ? attachment.getProperties().getDirection().getOpposite() : attachment.getProperties().getDirection();
-
-        Quaternionf extraRot = new Quaternionf();
-        if (attachment.getProperties().getDirection().getAxis() != postAxis) {
-            switch (postAxis) {
-                case X, Z -> extraRot.rotateX((float) Math.toRadians(attachment.getRotation()));
-                default -> extraRot.rotateY((float) Math.toRadians(attachment.getRotation()));
-            }
-        }
-
-        Quaternionf yRot = new Quaternionf();
-        yRot.rotateY((float) Math.toRadians(realDirection.toYRot()));
-        yRot.mul(extraRot);
-        return yRot;
     }
 
     @Override

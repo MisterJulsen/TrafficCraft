@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import de.mrjulsen.mcdragonlib.client.util.ClientUtils;
 import de.mrjulsen.mcdragonlib.util.DLUtils;
 import de.mrjulsen.mcdragonlib.util.MapCache;
+import de.mrjulsen.mcdragonlib.util.math.Point;
 import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.data.ITrafficPostLike;
 import de.mrjulsen.trafficcraft.block.data.attachments.*;
@@ -63,6 +64,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWaterloggedBlock, ITrafficPostLike, IBlockExtension {
 
@@ -148,7 +150,7 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
 
 
     private VoxelShape getAttachmentShape(BlockState state, BlockGetter level, BlockPos pos, PostBlockEntity blockEntity, IPostAttachment<?> attachment) {
-        final Quaternionf rot = blockEntity.getAttachmentRotation(attachment, state.getValue(AXIS));
+        final Quaternionf rot = IAttachableBlockEntity.getAttachmentRotation(attachment, state.getValue(AXIS));
         final VoxelShape shape = attachment.getShape(state, level, pos);
         final AttachmentShapeKey key = new AttachmentShapeKey(attachment.getClass(), shape, rot);
         return transformedAttachmentShapes.computeIfAbsent(key, k -> VoxelShapeRotator.rotateByQuaternion(shape, rot).optimize());
@@ -277,6 +279,7 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
         return RenderShape.MODEL;
     }
 
+
     @Override
     public boolean trafficcraft$onDestroyed(BlockState state, Level level, BlockPos pos, Player player) {
         VoxelShape shape = getShape(state, level, pos, CollisionContext.empty());
@@ -378,8 +381,13 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
             }
 
             ItemStack stack = player.getItemInHand(hand);
-            if (PostAttachmentRegistry.getForItem(stack.getItem()).map(obj -> {
+            if (hit.getDirection().getAxis() != Axis.Y && PostAttachmentRegistry.getForItem(stack.getItem()).map(obj -> {
                 IPostAttachment<?> attachment = obj.factory().create(new PostAttachmentRegistry.Properties(be, hit.getDirection()));
+
+                if (be.checkOverlap(attachment, attachment.getRotation())) {
+                    return false;
+                }
+
                 be.getAttachments().put(hit.getDirection(), attachment);
                 be.notifyUpdate();
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);

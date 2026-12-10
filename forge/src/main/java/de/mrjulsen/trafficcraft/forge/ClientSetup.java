@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import de.mrjulsen.mcdragonlib.util.DLUtils;
 import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.TrafficSignPostBlock;
+import de.mrjulsen.trafficcraft.block.data.attachments.IAttachableBlockEntity;
 import de.mrjulsen.trafficcraft.block.data.attachments.IPostAttachment;
 import de.mrjulsen.trafficcraft.block.entity.PostBlockEntity;
 import de.mrjulsen.trafficcraft.client.tooltip.ClientTrafficSignTooltipStack;
@@ -60,7 +61,7 @@ public class ClientSetup {
 
 			for (Map.Entry<Direction, IPostAttachment<?>> entry : be.getAttachments().entrySet()) {
 				IPostAttachment<?> attachment = entry.getValue();
-				VoxelShape shape = VoxelShapeRotator.rotateByQuaternion(attachment.getShape(state, level, pos), be.getAttachmentRotation(attachment, state.getValue(TrafficSignPostBlock.AXIS)));
+				VoxelShape shape = VoxelShapeRotator.rotateByQuaternion(attachment.getShape(state, level, pos), IAttachableBlockEntity.getAttachmentRotation(attachment, state.getValue(TrafficSignPostBlock.AXIS)));
 				boolean isHit = shape.toAabbs().stream()
 						.map(bb -> bb.inflate(0.002))
 						.anyMatch(bb -> bb.contains(localPos));
