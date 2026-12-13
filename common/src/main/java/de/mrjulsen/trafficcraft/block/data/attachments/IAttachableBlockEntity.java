@@ -1,9 +1,7 @@
 package de.mrjulsen.trafficcraft.block.data.attachments;
 
 import de.mrjulsen.mcdragonlib.util.math.MathUtils;
-import de.mrjulsen.mcdragonlib.util.math.Point;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
@@ -39,7 +37,11 @@ public interface IAttachableBlockEntity {
     }
 
 
-    default boolean checkOverlap(Direction.Axis axis, IPostAttachment<?> attachment, float rot) {
+    default boolean checkRotation(Direction.Axis axis, IPostAttachment<?> attachment, float rot) {
+        if (!allowRotation(axis, attachment, rot)) {
+            return true;
+        }
+
         for (IPostAttachment<?> att : getAttachments().values()) {
             if (att == attachment) continue;
             if (checkOverlap(axis, att, att.getRotation(), attachment, rot)) {
@@ -70,6 +72,10 @@ public interface IAttachableBlockEntity {
         Vec3 facingB = attachmentB.getFacingVector(axis, rotB);
         double delta = Math.toDegrees(Math.acos(MathUtils.clamp(facingA.dot(facingB), -1, 1)));
         return delta < attachmentA.requiredSpace().halfAngle(axis) + attachmentB.requiredSpace().halfAngle(axis);
+    }
+
+    default boolean allowRotation(Direction.Axis rotAxis, IPostAttachment<?> attachment, float rotDeg) {
+        return true;
     }
 
 }

@@ -103,4 +103,25 @@ public class PostBlockEntity extends DLSyncedBlockEntity implements ICustomModel
             attachment.onRemoved(getLevel(), getBlockPos());
         }
     }
+
+    @Override
+    public boolean allowRotation(Direction.Axis rotAxis, IPostAttachment<?> attachment, float rotDeg) {
+        if (rotAxis == attachment.getProperties().getDirection().getAxis()) { // The "Holy F***, no!" case
+            return false;
+        }
+
+        BlockState state = getBlockState();
+        if (state.getBlock() instanceof TrafficSignPostBlock) {
+            Direction attDir = attachment.getProperties().getDirection();
+            Direction.Axis ax = Direction.Axis.values()[3 ^ rotAxis.ordinal() ^ attDir.getAxis().ordinal()];
+            if (TrafficSignPostBlock.anyConnectionOnAxis(state, ax)) {
+                if (rotDeg < 0 && state.getOptionalValue(TrafficSignPostBlock.PROPERTY_BY_DIRECTION.get(attDir.getClockWise(rotAxis))).orElse(false)) {
+                    return false;
+                } else if (rotDeg > 0 && state.getOptionalValue(TrafficSignPostBlock.PROPERTY_BY_DIRECTION.get(attDir.getCounterClockWise(rotAxis))).orElse(false)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
 }

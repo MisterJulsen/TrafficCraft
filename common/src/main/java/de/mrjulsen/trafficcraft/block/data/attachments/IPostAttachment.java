@@ -4,7 +4,6 @@ import de.mrjulsen.mcdragonlib.client.ber.BERGraphics;
 import de.mrjulsen.mcdragonlib.client.model.ModelContext;
 import de.mrjulsen.mcdragonlib.client.model.mesh.Mesh;
 import de.mrjulsen.mcdragonlib.data.INBTSerializable;
-import de.mrjulsen.mcdragonlib.util.math.Point;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -63,6 +62,10 @@ public interface IPostAttachment<T extends IPostAttachment<T>> extends INBTSeria
 
     default void onRemoved(Level level, BlockPos pos) {}
 
+
+    default boolean requirePostPart(BlockGetter level, BlockPos pos, BlockState state, Direction.Axis rotationAxis, Direction direction) {
+        return rotationAxis == direction.getAxis();
+    }
 
     default Vec3 getRotationAxis(Direction.Axis axis) {
         Direction dir = getProperties().getDirection();

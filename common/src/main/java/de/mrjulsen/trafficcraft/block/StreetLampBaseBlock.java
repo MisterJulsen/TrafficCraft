@@ -237,7 +237,7 @@ public class StreetLampBaseBlock extends BaseEntityBlock implements SimpleWaterl
     }  
 
     @Override
-    public boolean canConnect(BlockState pState, Direction pDirection) {
+    public boolean canConnect(BlockGetter level, BlockPos pos, BlockState pState, Direction pDirection) {
         return pDirection == Direction.DOWN;
     }
 }

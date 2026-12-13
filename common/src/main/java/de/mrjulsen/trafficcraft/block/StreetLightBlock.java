@@ -84,7 +84,8 @@ public class StreetLightBlock extends StreetLampBaseBlock {
     public BlockState updateShape(BlockState pState, Direction pFacing, BlockState pFacingState, LevelAccessor pLevel, BlockPos pCurrentPos, BlockPos pFacingPos) {
         BlockState state = super.updateShape(pState, pFacing, pFacingState, pLevel, pCurrentPos, pFacingPos);
 
-        return this.canConnect(pState, pFacing) ? state.setValue(PROPERTY_BY_DIRECTION.get(pFacing), Boolean.valueOf(this.connectsTo(pState, pFacingState, pFacingState.isFaceSturdy(pLevel, pFacingPos, pFacing.getOpposite()), pFacing.getOpposite()))) : state;
+        // TODO
+        return this.canConnect(null, null, pState, pFacing) ? state.setValue(PROPERTY_BY_DIRECTION.get(pFacing), Boolean.valueOf(this.connectsTo(pState, pFacingState, pFacingState.isFaceSturdy(pLevel, pFacingPos, pFacing.getOpposite()), pFacing.getOpposite()))) : state;
     }
 
     @Override
@@ -123,7 +124,7 @@ public class StreetLightBlock extends StreetLampBaseBlock {
         boolean canConnect = false;
 
         if (pTargetState.getBlock() instanceof ITrafficPostLike postLike) {
-            canConnect = postLike.canConnect(pTargetState, pDirection);
+            canConnect = postLike.canConnect(null, null, pTargetState, pDirection); // TODO
         }
         return !isExceptionForConnection(pTargetState) && (canConnect || (pState.getValue(FACING) == pDirection && pIsSideSolid)) || flag;
     }
@@ -140,7 +141,7 @@ public class StreetLightBlock extends StreetLampBaseBlock {
     }
 
     @Override
-    public boolean canConnect(BlockState pState, Direction pDirection) {
+    public boolean canConnect(BlockGetter level, BlockPos pos, BlockState pState, Direction pDirection) {
         return pDirection != Direction.DOWN;
     }
 }

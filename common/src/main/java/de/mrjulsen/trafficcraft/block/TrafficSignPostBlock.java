@@ -1,16 +1,11 @@
 package de.mrjulsen.trafficcraft.block;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 
-import de.mrjulsen.mcdragonlib.client.util.ClientUtils;
-import de.mrjulsen.mcdragonlib.util.DLUtils;
+import com.google.common.collect.Multimap;
+import com.google.common.collect.MultimapBuilder;
 import de.mrjulsen.mcdragonlib.util.MapCache;
-import de.mrjulsen.mcdragonlib.util.math.Point;
 import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.data.ITrafficPostLike;
 import de.mrjulsen.trafficcraft.block.data.attachments.*;
@@ -19,7 +14,6 @@ import de.mrjulsen.trafficcraft.data.IBlockExtension;
 import de.mrjulsen.trafficcraft.registry.ModBlockEntities;
 import de.mrjulsen.trafficcraft.registry.ModBlockTags;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
-import de.mrjulsen.trafficcraft.util.Utils;
 import de.mrjulsen.trafficcraft.util.VoxelShapeRotator;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -28,8 +22,6 @@ import net.minecraft.client.particle.TerrainParticle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
-import net.minecraft.core.SectionPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -64,7 +56,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWaterloggedBlock, ITrafficPostLike, IBlockExtension {
 
@@ -79,7 +70,13 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
     public static final BooleanProperty DOWN = PipeBlock.DOWN;
     public static final BooleanProperty EXTEND_BOTTOM = BooleanProperty.create("bottom_extension");
 
-    protected static final Map<Direction, BooleanProperty> PROPERTY_BY_DIRECTION = PipeBlock.PROPERTY_BY_DIRECTION.entrySet().stream().collect(Util.toMap());
+    public static final Map<Direction, BooleanProperty> PROPERTY_BY_DIRECTION = PipeBlock.PROPERTY_BY_DIRECTION.entrySet().stream().collect(Util.toMap());
+    public static final Multimap<Axis, BooleanProperty> PROPERTY_BY_AXIS = MultimapBuilder.hashKeys().arrayListValues(2).build();
+    static {
+        for (Map.Entry<Direction, BooleanProperty> prop : PROPERTY_BY_DIRECTION.entrySet()) {
+            PROPERTY_BY_AXIS.put(prop.getKey().getAxis(), prop.getValue());
+        }
+    }
 
     public static final VoxelShape SHAPE_BASE = Block.box(7, 7, 7, 9, 9, 9);
     public static final VoxelShape SHAPE_NORTH = Block.box(7, 7, 0, 9, 9, 7);
@@ -100,12 +97,14 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
         boolean hasWest = state.getValue(WEST);
         boolean hasUp = state.getValue(UP);
         boolean hasDown = state.getValue(DOWN);
-        if (axis == Axis.X && !hasNorth && !hasSouth && !hasUp && !hasDown) {
-            shape = Shapes.or(shape, SHAPE_EAST, SHAPE_WEST);
-        } else if (axis == Axis.Z && !hasEast && !hasWest && !hasUp && !hasDown) {
-            shape = Shapes.or(shape, SHAPE_NORTH, SHAPE_SOUTH);
-        } else if (axis == Axis.Y && !hasEast && !hasWest && !hasNorth && !hasSouth) {
-            shape = Shapes.or(shape, SHAPE_UP, SHAPE_DOWN);
+        boolean hasNothing = !hasNorth && !hasEast && !hasSouth && !hasWest && !hasDown && !hasUp;
+
+        if (hasNothing) {
+            shape = switch (axis) {
+                case X -> Shapes.or(shape, SHAPE_EAST, SHAPE_WEST);
+                case Y -> Shapes.or(shape, SHAPE_UP, SHAPE_DOWN);
+                case Z -> Shapes.or(shape, SHAPE_NORTH, SHAPE_SOUTH);
+            };
         } else {
             if (hasNorth) shape = Shapes.or(shape, SHAPE_NORTH);
             if (hasEast) shape = Shapes.or(shape, SHAPE_EAST);
@@ -194,19 +193,15 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
     }
 
     @Override
-    public BlockState updateShape(BlockState pState, Direction pFacing, BlockState pFacingState, LevelAccessor pLevel, BlockPos pCurrentPos, BlockPos pFacingPos) {
-        if (pState.getValue(WATERLOGGED)) {
-            pLevel.scheduleTick(pCurrentPos, Fluids.WATER, Fluids.WATER.getTickDelay(pLevel));
+    public BlockState updateShape(BlockState state, Direction facing, BlockState neighbourState, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+        if (state.getValue(WATERLOGGED)) {
+            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
 
-        BlockState belowBlock = pLevel.getBlockState(pCurrentPos.below());
+        BlockState belowBlock = level.getBlockState(pos.below());
 
-        return pState
-                .setValue(PROPERTY_BY_DIRECTION.get(pFacing),
-                        connectsTo(pLevel, pCurrentPos, pState, pFacingState,
-                                pFacingState.isFaceSturdy(pLevel, pFacingPos, pFacing.getOpposite()),
-                                pFacing))
-                .setValue(EXTEND_BOTTOM, needsBottomExtension(pState, belowBlock));
+        return computeState(level, state, pos)
+                .setValue(EXTEND_BOTTOM, needsBottomExtension(state, belowBlock));
     }
 
     @Override
@@ -216,34 +211,87 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
     }
 
     @Override
-    public BlockState getStateForPlacement(BlockPlaceContext pContext) {
-        FluidState fluidstate = pContext.getLevel().getFluidState(pContext.getClickedPos());
-        BlockGetter world = pContext.getLevel();
-        BlockPos pos = pContext.getClickedPos();
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        FluidState fluidstate = context.getLevel().getFluidState(context.getClickedPos());
+        BlockGetter level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        Axis axis = context.getClickedFace().getAxis();
 
         BlockState newState = this.defaultBlockState()
                 .setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER)
-                .setValue(AXIS, pContext.getClickedFace().getAxis());
+                .setValue(AXIS, axis);
 
+        return computeState(context.getLevel(), newState, pos)
+                .setValue(EXTEND_BOTTOM, needsBottomExtension(newState, level.getBlockState(pos.below())));
+    }
+
+    public BlockState computeState(LevelAccessor level, BlockState baseState, BlockPos pos) {
+        BlockState newState = baseState;
+        Axis axis = baseState.getValue(AXIS);
+
+        EnumSet<Direction> connections = EnumSet.noneOf(Direction.class);
+        boolean onlyAxisConnections = true;
         for (Direction dir : Direction.values()) {
             BlockPos neighborPos = pos.relative(dir);
-            BlockState neighborState = world.getBlockState(neighborPos);
-            boolean isSturdy = neighborState.isFaceSturdy(world, neighborPos, dir.getOpposite());
+            BlockState neighborState = level.getBlockState(neighborPos);
 
-            newState = newState.setValue(PROPERTY_BY_DIRECTION.get(dir), connectsTo(pContext.getLevel(), pos, newState, neighborState, isSturdy, dir));
+            boolean isSturdy = neighborState.isFaceSturdy(level, neighborPos, dir.getOpposite());
+            boolean connects = connectsTo(level, pos, newState, neighborPos, neighborState, isSturdy, dir);
+
+            if (connects) {
+                connections.add(dir);
+
+                if (dir.getAxis() != axis) {
+                    onlyAxisConnections = false;
+                }
+            }
         }
 
-        return newState.setValue(EXTEND_BOTTOM, needsBottomExtension(newState, world.getBlockState(pos.below())));
+        Collection<IPostAttachment<?>> attachments = level.getBlockEntity(pos) instanceof IAttachableBlockEntity be ? be.getAttachments().values() : List.of();
+        for (Direction dir : Direction.values()) {
+            newState = newState.setValue(PROPERTY_BY_DIRECTION.get(dir), isPartVisible(level, pos, baseState, dir, connections, attachments, axis, onlyAxisConnections));
+        }
+        return newState;
     }
-    public boolean connectsTo(LevelAccessor level, BlockPos pos, BlockState pState, BlockState pTargetState, boolean pIsSideSolid, Direction pDirection) {
-        if (pTargetState.getBlock() instanceof ITrafficPostLike postLike) {
-            return canConnect(pState, pDirection) && postLike.canConnect(pTargetState, pDirection.getOpposite());
+
+    public boolean isPartVisible(LevelAccessor level, BlockPos pos, BlockState state, Direction dir, EnumSet<Direction> connections, Collection<IPostAttachment<?>> attachments, Axis axis, boolean onlyAxisConnections) {
+        if (connections.contains(dir)) {
+            return true;
         }
-        return pState.getValue(AXIS).test(pDirection) && pIsSideSolid;
+        if (!attachments.isEmpty()) {
+            for (IPostAttachment<?> attachment : attachments) {
+                if (attachment.requirePostPart(level, pos, state, axis, dir)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (dir.getAxis() != axis) {
+            return false;
+        }
+        return onlyAxisConnections;
+    }
+
+    public BlockState updateAttachmentState(Level level, BlockState state, BlockPos pos) {
+        boolean hasAttachment = level.getBlockEntity(pos) instanceof IAttachableBlockEntity be && !be.getAttachments().isEmpty();
+        for (BooleanProperty b : PROPERTY_BY_AXIS.get(state.getValue(AXIS))) {
+            state = state.setValue(b, hasAttachment);
+        }
+        return state;
+    }
+
+    public boolean connectsTo(LevelAccessor level, BlockPos pos, BlockState state, BlockPos targetPos, BlockState targetState, boolean targetSideSolid, Direction direction) {
+        if (targetState.getBlock() instanceof ITrafficPostLike postLike) {
+            return canConnect(level, pos, state, direction) && postLike.canConnect(level, targetPos, targetState, direction.getOpposite());
+        }
+        return state.getValue(AXIS).test(direction) && targetSideSolid;
     }
 
     @Override
-    public boolean canConnect(BlockState pState, Direction pDirection) {
+    public boolean canConnect(BlockGetter level, BlockPos pos, BlockState state, Direction direction) {
+        if (level.getBlockEntity(pos) instanceof PostBlockEntity be) {
+            return be.getAttachment(direction).isEmpty();
+        }
         return true;
     }
 
@@ -291,7 +339,10 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
         return getAttachmentAt(level, state, pos, hit).map(res -> {
             res.blockEntity().getAttachments().values().remove(res.attachment());
             res.blockEntity().notifyUpdate();
-            level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
+
+            BlockState newState = computeState(level, state, pos);
+            level.setBlock(pos, newState, Block.UPDATE_ALL);
+            level.sendBlockUpdated(pos, state, newState, Block.UPDATE_ALL);
 
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             if (!player.getAbilities().instabuild) {
@@ -386,13 +437,19 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
             if (hit.getDirection().getAxis() != Axis.Y && PostAttachmentRegistry.getForItem(stack.getItem()).map(obj -> {
                 IPostAttachment<?> attachment = obj.factory().create(new PostAttachmentRegistry.Properties(be, hit.getDirection()));
 
-                if (be.checkOverlap(axis, attachment, attachment.getRotation())) {
+                if (state.getOptionalValue(PROPERTY_BY_DIRECTION.get(hit.getDirection())).orElse(false) || (axis == hit.getDirection().getAxis() && !anyConnectionOnOtherAxis(state, hit.getDirection().getAxis()))) {
+                    return false;
+                }
+                if (be.checkRotation(axis, attachment, attachment.getRotation())) {
                     return false;
                 }
 
                 be.getAttachments().put(hit.getDirection(), attachment);
                 be.notifyUpdate();
-                level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
+
+                BlockState newState = computeState(level, state, pos);
+                level.setBlock(pos, newState, Block.UPDATE_ALL);
+                level.sendBlockUpdated(pos, state, newState, Block.UPDATE_ALL);
 
                 SoundType soundtype = attachment.getProperties().getSoundType();
                 level.playSound(player, pos, soundtype.getPlaceSound(), SoundSource.BLOCKS, (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
@@ -428,5 +485,27 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
             }
         }
         return Optional.empty();
+    }
+
+
+    public static boolean anyConnectionOnAxis(BlockState state, Axis axis) {
+        for (BooleanProperty prop : PROPERTY_BY_AXIS.get(axis)) {
+            if (state.hasProperty(prop) && state.getValue(prop)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean anyConnectionOnOtherAxis(BlockState state, Axis axis) {
+        for (Axis ax : Axis.values()) {
+            if (ax == axis) continue;
+            for (BooleanProperty prop : PROPERTY_BY_AXIS.get(ax)) {
+                if (state.hasProperty(prop) && state.getValue(prop)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

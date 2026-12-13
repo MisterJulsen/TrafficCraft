@@ -30,6 +30,7 @@ import de.mrjulsen.trafficcraft.registry.ModDatapackRegistries;
 import de.mrjulsen.trafficcraft.z.TrafficSignMeta;
 import de.mrjulsen.trafficcraft.z.TrafficSignShapeDefinition;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -49,6 +50,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Vector3f;
 
+import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -116,6 +118,13 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
     public AttachmentArea requiredSpace() {
         return new AttachmentArea(1, 16, 16);
     }
+
+    @Override
+    public boolean requirePostPart(BlockGetter level, BlockPos pos, BlockState state, Direction.Axis rotationAxis, Direction direction) {
+        return super.requirePostPart(level, pos, state, rotationAxis, direction);
+        //return rotationAxis == direction.getAxis() && direction != Direction.DOWN;
+    }
+
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos) {

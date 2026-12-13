@@ -10,6 +10,8 @@
                 "axis": "x",
                 "north": "false",
                 "south": "false",
+                "east": "false",
+                "west": "false",
                 "up": "false",
                 "down": "false"
             },
@@ -23,6 +25,8 @@
         {
             "when": {
                 "axis": "z",
+                "north": "false",
+                "south": "false",
                 "east": "false",
                 "west": "false",
                 "up": "false",
@@ -40,7 +44,9 @@
                 "east": "false",
                 "west": "false",
                 "north": "false",
-                "south": "false"
+                "south": "false",
+                "up": "false",
+                "down": "false"
             },
             "apply": [
                 {

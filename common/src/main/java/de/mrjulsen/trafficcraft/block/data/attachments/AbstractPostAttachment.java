@@ -5,6 +5,7 @@ import de.mrjulsen.mcdragonlib.util.math.MathUtils;
 import de.mrjulsen.trafficcraft.block.TrafficSignPostBlock;
 import de.mrjulsen.trafficcraft.registry.ModItemTags;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
+import de.mrjulsen.trafficcraft.util.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -75,7 +76,7 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
             }
             newRot = MathUtils.clamp(newRot, -45f, 45f);
 
-            if (getBlockEntity().checkOverlap(axis, this, newRot)) {
+            if (getBlockEntity().checkRotation(axis, this, newRot)) {
                 return InteractionResult.FAIL;
             }
 
@@ -83,6 +84,7 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
             if (level.isClientSide()) {
                 updateModel();
             }
+            Utils.updateBlockManually(level, pos, state);
             return InteractionResult.SUCCESS;
         }
 

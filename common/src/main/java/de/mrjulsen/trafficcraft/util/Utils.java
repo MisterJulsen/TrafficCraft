@@ -1,7 +1,11 @@
 package de.mrjulsen.trafficcraft.util;
 
 import com.mojang.datafixers.types.Func;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.io.ByteArrayOutputStream;
 import java.util.HashMap;
@@ -78,5 +82,12 @@ public class Utils {
 
     public static <T, S> void doIfNotType(T obj, Class<S> type, Consumer<T> action) {
         doIfType(obj, type, $ -> {}, action);
+    }
+
+    public static void updateBlockManually(Level level, BlockPos pos, BlockState state) {
+        level.setBlocksDirty(pos, state, state);
+        level.updateNeighborsAt(pos, state.getBlock());
+        state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
+        level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
     }
 }

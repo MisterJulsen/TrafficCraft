@@ -139,7 +139,7 @@ public class StreetSignBlock extends WritableTrafficSign implements ITrafficPost
    }
 
    @Override
-   public boolean canConnect(BlockState pState, Direction pDirection) {
+   public boolean canConnect(BlockGetter level, BlockPos pos, BlockState pState, Direction pDirection) {
       return false;
    }
 }
