@@ -9,7 +9,7 @@
     ],
     "post_parts": {
         "xz": [ "right", "left" ],
-        "y": [ "top" ]
+        "xyz": [ "top" ]
     },
     "draw_area": [
         ".##############.",

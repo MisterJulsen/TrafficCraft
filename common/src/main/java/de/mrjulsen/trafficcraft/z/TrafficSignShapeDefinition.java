@@ -73,9 +73,11 @@ public record TrafficSignShapeDefinition(
                 if (ax == null) {
                     return DataResult.error(() -> "Invalid axis " + axis + ".");
                 }
-                result.merge(ax, new ArrayList<>(entry.getValue()), (k, v) -> {
-                    v.addAll(entry.getValue());
-                    return v;
+                result.merge(ax, entry.getValue(), (k, v) -> {
+                    List<RelativeDirection> l = new ArrayList<>(k.size() + v.size());
+                    l.addAll(k);
+                    l.addAll(v);
+                    return l;
                 });
             }
         }
