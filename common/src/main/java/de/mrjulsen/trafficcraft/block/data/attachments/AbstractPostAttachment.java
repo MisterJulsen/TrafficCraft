@@ -62,7 +62,6 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 
         if (player.getItemInHand(hand).is(ModItemTags.WRENCHES)) {
-            Direction dir = properties.getDirection();
             float rotation = getRotation();
             Direction.Axis axis = getBlockEntity().getBlockState().getValue(TrafficSignPostBlock.AXIS);
             Vec3 hitVec = hit.getLocation().subtract(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
@@ -84,7 +83,10 @@ public abstract class AbstractPostAttachment<T extends IPostAttachment<T>> imple
             if (level.isClientSide()) {
                 updateModel();
             }
-            Utils.updateBlockManually(level, pos, state);
+
+            if (state.getBlock() instanceof TrafficSignPostBlock block) {
+                block.updateBlockState(level, state, pos);
+            }
             return InteractionResult.SUCCESS;
         }
 

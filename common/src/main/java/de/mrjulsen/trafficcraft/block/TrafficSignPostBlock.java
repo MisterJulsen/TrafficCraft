@@ -327,6 +327,11 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
         return RenderShape.MODEL;
     }
 
+    public void updateBlockState(Level level, BlockState state, BlockPos pos) {
+        BlockState newState = computeState(level, state, pos);
+        level.setBlock(pos, newState, Block.UPDATE_ALL);
+        level.sendBlockUpdated(pos, state, newState, Block.UPDATE_ALL);
+    }
 
     @Override
     public boolean trafficcraft$onDestroyed(BlockState state, Level level, BlockPos pos, Player player) {
@@ -340,9 +345,7 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
             res.blockEntity().getAttachments().values().remove(res.attachment());
             res.blockEntity().notifyUpdate();
 
-            BlockState newState = computeState(level, state, pos);
-            level.setBlock(pos, newState, Block.UPDATE_ALL);
-            level.sendBlockUpdated(pos, state, newState, Block.UPDATE_ALL);
+            updateBlockState(level, state, pos);
 
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             if (!player.getAbilities().instabuild) {
@@ -447,9 +450,7 @@ public class TrafficSignPostBlock extends BaseEntityBlock implements SimpleWater
                 be.getAttachments().put(hit.getDirection(), attachment);
                 be.notifyUpdate();
 
-                BlockState newState = computeState(level, state, pos);
-                level.setBlock(pos, newState, Block.UPDATE_ALL);
-                level.sendBlockUpdated(pos, state, newState, Block.UPDATE_ALL);
+                updateBlockState(level, state, pos);
 
                 SoundType soundtype = attachment.getProperties().getSoundType();
                 level.playSound(player, pos, soundtype.getPlaceSound(), SoundSource.BLOCKS, (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);

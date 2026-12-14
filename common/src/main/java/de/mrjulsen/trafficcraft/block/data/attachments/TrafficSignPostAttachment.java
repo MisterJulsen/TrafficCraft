@@ -11,6 +11,7 @@ import de.mrjulsen.mcdragonlib.util.DLColor;
 import de.mrjulsen.mcdragonlib.util.DLUtils;
 import de.mrjulsen.mcdragonlib.util.math.Point;
 import de.mrjulsen.trafficcraft.TrafficCraft;
+import de.mrjulsen.trafficcraft.block.TrafficSignPostBlock;
 import de.mrjulsen.trafficcraft.block.data.TrafficSignShape;
 import de.mrjulsen.trafficcraft.block.entity.PostBlockEntity;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
@@ -25,6 +26,7 @@ import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
 import de.mrjulsen.trafficcraft.item.WrenchItem;
 import de.mrjulsen.trafficcraft.registry.ModRegistries;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
+import de.mrjulsen.trafficcraft.util.RelativeDirection;
 import de.mrjulsen.trafficcraft.util.Utils;
 import de.mrjulsen.trafficcraft.registry.ModDatapackRegistries;
 import de.mrjulsen.trafficcraft.z.TrafficSignMeta;
@@ -50,9 +52,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Vector3f;
 
-import java.util.EnumSet;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSignPostAttachment> {
 
@@ -121,9 +121,15 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
 
     @Override
     public boolean requirePostPart(BlockGetter level, BlockPos pos, BlockState state, Direction.Axis rotationAxis, Direction direction) {
-        return super.requirePostPart(level, pos, state, rotationAxis, direction);
-        //return rotationAxis == direction.getAxis() && direction != Direction.DOWN;
+        return getShapeDefinition().map(m -> {
+            Map<Direction.Axis, List<RelativeDirection>> directions = m.postParts();
+            if (!directions.containsKey(rotationAxis)) {
+                return false;
+            }
+            return RelativeDirection.toDirections(getProperties().getDirection(), directions.get(rotationAxis)).contains(direction);
+        }).orElse(super.requirePostPart(level, pos, state, rotationAxis, direction));
     }
+
 
 
     @Override
@@ -196,6 +202,10 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
                     level.playSound(player, pos, SoundEvents.SLIME_BLOCK_PLACE, SoundSource.BLOCKS, 0.3F, 1.5f);
                 } else {
                     setTextureId(pattern.textureKey());
+                }
+
+                if (state.getBlock() instanceof TrafficSignPostBlock block) {
+                    block.updateBlockState(level, state, pos);
                 }
                 return InteractionResult.SUCCESS;
             }
