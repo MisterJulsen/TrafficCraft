@@ -3,10 +3,7 @@ package de.mrjulsen.trafficcraft.block.data.attachments;
 import de.mrjulsen.mcdragonlib.DragonLib;
 import de.mrjulsen.mcdragonlib.client.ber.BERGraphics;
 import de.mrjulsen.mcdragonlib.client.model.ModelContext;
-import de.mrjulsen.mcdragonlib.client.model.mesh.BasicMesh;
-import de.mrjulsen.mcdragonlib.client.model.mesh.CornerType;
-import de.mrjulsen.mcdragonlib.client.model.mesh.Face;
-import de.mrjulsen.mcdragonlib.client.model.mesh.Mesh;
+import de.mrjulsen.mcdragonlib.client.model.v2.Mesh;
 import de.mrjulsen.mcdragonlib.util.DLColor;
 import de.mrjulsen.mcdragonlib.util.DLUtils;
 import de.mrjulsen.mcdragonlib.util.math.MathUtils;
@@ -59,7 +56,7 @@ public class TrafficLightPostAttachment extends AbstractPostAttachment<TrafficLi
 
     @Override
     public Mesh getModel(BlockState state, RandomSource random, ModelContext context) {
-        return BasicMesh.fromLocation(DLUtils.resourceLocation(TrafficCraft.MOD_ID, String.format("block/traffic_light/%s", model.getName())), random);
+        return Mesh.fromModel(DLUtils.resourceLocation(TrafficCraft.MOD_ID, String.format("block/traffic_light/%s", model.getName())), random);
     }
 
     @Override
@@ -81,6 +78,8 @@ public class TrafficLightPostAttachment extends AbstractPostAttachment<TrafficLi
         for (int i = 0; i < 3; i++) {
             new TrafficLightTextureManager.TrafficLightTextureKey(TrafficLightIcon.NONE, TrafficLightColor.getAllowedForType(TrafficLightType.CAR, false)[i]).render(graphics, graphics.blockEntity(), graphics.packedLight());
             float pixel = DragonLib.BLOCK_PIXEL;
+
+            /*
             BasicMesh cube = new BasicMesh();
             Face frontFace = Face.createFace(Direction.SOUTH, new Vector3f(0, 0, pixel * 1), pixel * 4, pixel * 4);
             frontFace.setTexture(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "textures/block/traffic_light/light.png"));
@@ -111,6 +110,8 @@ public class TrafficLightPostAttachment extends AbstractPostAttachment<TrafficLi
             cube.cleanUp();
             cube.render(graphics, LightTexture.FULL_BRIGHT, false);
             graphics.poseStack().translate(0, 5, 0);
+
+             */
         }
         graphics.poseStack().popPose();
     }

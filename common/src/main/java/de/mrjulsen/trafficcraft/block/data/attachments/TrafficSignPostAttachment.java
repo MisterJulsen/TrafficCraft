@@ -4,15 +4,12 @@ import com.mojang.math.Axis;
 import de.mrjulsen.mcdragonlib.block.DLSyncedBlockEntity;
 import de.mrjulsen.mcdragonlib.client.ber.BERGraphics;
 import de.mrjulsen.mcdragonlib.client.model.ModelContext;
-import de.mrjulsen.mcdragonlib.client.model.mesh.BasicMesh;
-import de.mrjulsen.mcdragonlib.client.model.mesh.Mesh;
+import de.mrjulsen.mcdragonlib.client.model.v2.Mesh;
 import de.mrjulsen.mcdragonlib.client.util.RenderUtils;
 import de.mrjulsen.mcdragonlib.util.DLColor;
 import de.mrjulsen.mcdragonlib.util.DLUtils;
-import de.mrjulsen.mcdragonlib.util.math.Point;
 import de.mrjulsen.trafficcraft.TrafficCraft;
 import de.mrjulsen.trafficcraft.block.TrafficSignPostBlock;
-import de.mrjulsen.trafficcraft.block.data.TrafficSignShape;
 import de.mrjulsen.trafficcraft.block.entity.PostBlockEntity;
 import de.mrjulsen.trafficcraft.data.NamedTextureKey;
 import de.mrjulsen.trafficcraft.data.texture.TextureAssets;
@@ -21,9 +18,7 @@ import de.mrjulsen.trafficcraft.data.texture.TextureRef;
 import de.mrjulsen.trafficcraft.data.texture.client.TextureCache;
 import de.mrjulsen.trafficcraft.data.texture.client.spec.*;
 import de.mrjulsen.trafficcraft.item.CreativePatternCatalogueItem;
-import de.mrjulsen.trafficcraft.item.HammerItem;
 import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
-import de.mrjulsen.trafficcraft.item.WrenchItem;
 import de.mrjulsen.trafficcraft.registry.ModRegistries;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
 import de.mrjulsen.trafficcraft.util.RelativeDirection;
@@ -41,7 +36,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -110,8 +104,8 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
     @Override
     public Mesh getModel(BlockState state, RandomSource random, ModelContext context) {
         return getShapeDefinition()
-                .<Mesh>map(def -> BasicMesh.fromLocation(def.modelId(), random))
-                .orElseGet(() -> BasicMesh.fromLocation(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "block/sign/square"), random));
+                .<Mesh>map(def -> Mesh.fromModel(def.modelId(), random))
+                .orElseGet(() -> Mesh.fromModel(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "block/sign/square"), random));
     }
 
     @Override

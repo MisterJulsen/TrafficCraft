@@ -2,7 +2,7 @@ package de.mrjulsen.trafficcraft.block.data.attachments;
 
 import de.mrjulsen.mcdragonlib.client.ber.BERGraphics;
 import de.mrjulsen.mcdragonlib.client.model.ModelContext;
-import de.mrjulsen.mcdragonlib.client.model.mesh.Mesh;
+import de.mrjulsen.mcdragonlib.client.model.v2.Mesh;
 import de.mrjulsen.mcdragonlib.data.INBTSerializable;
 import de.mrjulsen.trafficcraft.registry.builtin.PostAttachmentRegistry;
 import net.minecraft.core.BlockPos;
