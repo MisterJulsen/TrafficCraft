@@ -1,58 +1,72 @@
 {
-	"format_version": "26.3",
-	"credit": "Made with Blockbench",
+	"loader": "dragonlib:advanced_json",
 	"textures": {
 		"particle": "trafficcraft:block/sign",
 		"sign": "trafficcraft:block/sign"
 	},
 	"elements": [
 		{
-			"name": "Pole",
-			"from": [7, 0, 7],
-			"to": [9, 16, 9],
-			"faces": {
-				"north": {"uv": [0, 0, 2, 16], "texture": "#sign", "tintindex": 0},
-				"east": {"uv": [0, 0, 2, 16], "texture": "#sign", "tintindex": 0},
-				"south": {"uv": [0, 0, 2, 16], "texture": "#sign", "tintindex": 0},
-				"west": {"uv": [0, 0, 2, 16], "texture": "#sign", "tintindex": 0},
-				"up": {"uv": [0, 0, 2, 2], "rotation": 90, "texture": "#sign", "cullface": "up", "tintindex": 0},
-				"down": {"uv": [0, 0, 2, 2], "rotation": 270, "texture": "#sign", "cullface": "down", "tintindex": 0}
-			}
-		},
-		{
-			"from": [6, 2, 7],
-			"to": [10, 3, 8],
-			"faces": {
-				"north": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0},
-				"east": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0},
-				"south": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0},
-				"west": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0},
-				"up": {"uv": [0, 0, 1, 4], "rotation": 90, "texture": "#sign", "tintindex": 0},
-				"down": {"uv": [0, 0, 1, 4], "rotation": 270, "texture": "#sign", "tintindex": 0}
-			}
-		},
-		{
-			"from": [6, 13, 7],
-			"to": [10, 14, 8],
-			"faces": {
-				"north": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0},
-				"east": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0},
-				"south": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0},
-				"west": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0},
-				"up": {"uv": [0, 0, 1, 4], "rotation": 90, "texture": "#sign", "tintindex": 0},
-				"down": {"uv": [0, 0, 1, 4], "rotation": 270, "texture": "#sign", "tintindex": 0}
-			}
-		},
-		{
 			"from": [0, 0, 6],
 			"to": [16, 16, 7],
 			"faces": {
-				"north": {"uv": [0, 0, 16, 16], "texture": "#sign"},
+				"north": {"uv": [0, 0, 16, 16], "texture": "#sign", "tintindex": 0},
 				"east": {"uv": [0, 0, 1, 16], "texture": "#sign", "cullface": "east", "tintindex": 0},
 				"south": {"uv": [0, 0, 16, 16], "texture": "#sign", "tintindex": 0},
 				"west": {"uv": [0, 0, 1, 16], "texture": "#sign", "cullface": "west", "tintindex": 0},
-				"up": {"uv": [0, 0, 1, 16], "rotation": 90, "texture": "#sign", "cullface": "up", "tintindex": 0},
-				"down": {"uv": [0, 0, 1, 16], "rotation": 270, "texture": "#sign", "cullface": "down", "tintindex": 0}
+				"up": {"uv": [0, 0, 16, 1], "texture": "#sign", "cullface": "up", "tintindex": 0},
+				"down": {"uv": [0, 0, 16, 1], "texture": "#sign", "cullface": "down", "tintindex": 0}
+			}
+		},
+		{
+			"name": "lower",
+			"from": [6, 2, 7],
+			"to": [10, 3, 8],
+			"faces": {
+				"north": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"east": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"south": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"west": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"up": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"down": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }}
+			}
+		},
+		{
+			"name": "upper",
+			"from": [6, 13, 7],
+			"to": [10, 14, 8],
+			"faces": {
+				"north": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"east": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"south": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"west": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"up": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"down": {"uv": [0, 0, 4, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }}
+			}
+		},
+		{
+			"name": "left",
+			"from": [2, 6, 7],
+			"to": [3, 10, 8],
+			"faces": {
+				"north": {"uv": [0, 0, 1, 4], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"east": {"uv": [0, 0, 1, 4], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"south": {"uv": [0, 0, 1, 4], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"west": {"uv": [0, 0, 1, 4], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"up": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"down": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }}
+			}
+		},
+		{
+			"name": "right",
+			"from": [13, 6, 7],
+			"to": [14, 10, 8],
+			"faces": {
+				"north": {"uv": [0, 0, 1, 4], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"east": {"uv": [0, 0, 1, 4], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"south": {"uv": [0, 0, 1, 4], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"west": {"uv": [0, 0, 1, 4], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"up": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"down": {"uv": [0, 0, 1, 1], "texture": "#sign", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }}
 			}
 		}
 	],
@@ -88,15 +102,26 @@
 		}
 	},
 	"groups": [
-		0,
-		1,
-		2,
 		{
 			"name": "Sign",
 			"origin": [0, 0, 0],
 			"scope": 0,
 			"color": 0,
-			"children": [3]
+			"children": [0]
+		},
+		{
+			"name": "VMount",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [1, 2]
+		},
+		{
+			"name": "HMount",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [3, 4]
 		}
 	]
 }

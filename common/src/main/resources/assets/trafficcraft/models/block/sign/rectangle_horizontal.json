@@ -1,43 +1,68 @@
 {
-	"format_version": "26.3",
-	"credit": "Made with Blockbench",
+	"loader": "dragonlib:advanced_json",
 	"textures": {
-		"0": "trafficcraft:block/sign",
-		"particle": "trafficcraft:block/sign"
+		"particle": "trafficcraft:block/sign",
+		"base": "trafficcraft:block/sign"
 	},
 	"elements": [
 		{
 			"from": [0, 4, 6],
 			"to": [16, 16, 7],
 			"faces": {
-				"north": {"uv": [0, 0, 16, 12], "texture": "#0"},
-				"east": {"uv": [0, 0, 1, 12], "texture": "#0", "cullface": "east"},
-				"south": {"uv": [0, 0, 16, 12], "texture": "#0"},
-				"west": {"uv": [0, 0, 1, 12], "texture": "#0", "cullface": "west"},
-				"up": {"uv": [0, 0, 16, 1], "texture": "#0", "cullface": "up"},
-				"down": {"uv": [0, 0, 16, 1], "texture": "#0"}
+				"north": {"uv": [0, 0, 16, 12], "texture": "#base", "tintindex": 0},
+				"east": {"uv": [9, 0, 10, 12], "texture": "#base", "cullface": "east", "tintindex": 0},
+				"south": {"uv": [0, 0, 16, 12], "texture": "#base", "tintindex": 0},
+				"west": {"uv": [6, 0, 7, 12], "texture": "#base", "cullface": "west", "tintindex": 0},
+				"up": {"uv": [0, 6, 16, 7], "texture": "#base", "cullface": "up", "tintindex": 0},
+				"down": {"uv": [0, 9, 16, 10], "texture": "#base", "tintindex": 0}
 			}
 		},
 		{
-			"from": [5, 6, 7],
-			"to": [11, 7, 7.5],
+			"name": "left",
+			"from": [2, 8, 7],
+			"to": [3, 12, 8],
 			"faces": {
-				"east": {"uv": [0, 0, 0.5, 1], "texture": "#0"},
-				"south": {"uv": [0, 0, 6, 1], "texture": "#0"},
-				"west": {"uv": [0, 0, 0.5, 1], "texture": "#0"},
-				"up": {"uv": [0, 0, 6, 0.5], "texture": "#0"},
-				"down": {"uv": [0, 0, 6, 0.5], "texture": "#0"}
+				"east": {"uv": [8, 4, 9, 8], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"south": {"uv": [2, 4, 3, 8], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"west": {"uv": [7, 4, 8, 8], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"up": {"uv": [2, 7, 3, 8], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"down": {"uv": [2, 8, 3, 9], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }}
 			}
 		},
 		{
-			"from": [5, 13, 7],
-			"to": [11, 14, 7.5],
+			"name": "right",
+			"from": [13, 8, 7],
+			"to": [14, 12, 8],
 			"faces": {
-				"east": {"uv": [0, 0, 0.5, 1], "texture": "#0"},
-				"south": {"uv": [0, 0, 6, 1], "texture": "#0"},
-				"west": {"uv": [0, 0, 0.5, 1], "texture": "#0"},
-				"up": {"uv": [0, 0, 6, 0.5], "texture": "#0"},
-				"down": {"uv": [0, 0, 6, 0.5], "texture": "#0"}
+				"east": {"uv": [8, 4, 9, 8], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"south": {"uv": [13, 4, 14, 8], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"west": {"uv": [7, 4, 8, 8], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"up": {"uv": [13, 7, 14, 8], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }},
+				"down": {"uv": [13, 8, 14, 9], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "HAxis" ] }}
+			}
+		},
+		{
+			"name": "lower",
+			"from": [6, 5, 7],
+			"to": [10, 6, 8],
+			"faces": {
+				"east": {"uv": [8, 10, 9, 11], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"south": {"uv": [6, 10, 10, 11], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"west": {"uv": [7, 10, 8, 11], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"up": {"uv": [6, 7, 10, 8], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"down": {"uv": [6, 8, 10, 9], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }}
+			}
+		},
+		{
+			"name": "upper",
+			"from": [6, 14, 7],
+			"to": [10, 15, 8],
+			"faces": {
+				"east": {"uv": [8, 1, 9, 2], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"south": {"uv": [6, 1, 10, 2], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"west": {"uv": [7, 1, 8, 2], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"up": {"uv": [6, 7, 10, 8], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }},
+				"down": {"uv": [6, 8, 10, 9], "texture": "#base", "tintindex": 0, "dragonlib_data": { "tags": [ "VAxis" ] }}
 			}
 		}
 	],
@@ -74,11 +99,25 @@
 	},
 	"groups": [
 		{
-			"name": "front",
+			"name": "Sign",
 			"origin": [0, 0, 0],
 			"scope": 0,
 			"color": 0,
-			"children": [0, 1, 2]
+			"children": [0]
+		},
+		{
+			"name": "HAxis",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [1, 2]
+		},
+		{
+			"name": "VAxis",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [3, 4]
 		}
 	]
 }

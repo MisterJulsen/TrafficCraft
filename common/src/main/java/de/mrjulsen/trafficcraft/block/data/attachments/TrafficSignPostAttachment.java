@@ -104,8 +104,9 @@ public class TrafficSignPostAttachment extends AbstractPostAttachment<TrafficSig
     @Override
     public Mesh getModel(BlockState state, RandomSource random, ModelContext context) {
         return getShapeDefinition()
-                .<Mesh>map(def -> Mesh.fromModel(def.modelId(), random))
-                .orElseGet(() -> Mesh.fromModel(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "block/sign/square"), random));
+                .map(def -> Mesh.fromModel(def.modelId(), random))
+                .orElseGet(() -> Mesh.fromModel(DLUtils.resourceLocation(TrafficCraft.MOD_ID, "block/sign/square"), random))
+                .filter(q -> q.tags().isEmpty() || q.hasTag(state.getOptionalValue(TrafficSignPostBlock.AXIS).orElse(Direction.Axis.Y) == Direction.Axis.Y ? "VAxis" : "HAxis"));
     }
 
     @Override

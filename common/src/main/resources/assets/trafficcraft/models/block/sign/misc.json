@@ -1,6 +1,4 @@
 {
-	"format_version": "26.3",
-	"credit": "Made with Blockbench",
 	"textures": {
 		"particle": "trafficcraft:block/sign"
 	},

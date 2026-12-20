@@ -1,43 +1,44 @@
 {
-	"format_version": "26.3",
-	"credit": "Made with Blockbench",
+	"loader": "dragonlib:advanced_json",
 	"textures": {
 		"particle": "trafficcraft:block/sign",
 		"base": "trafficcraft:block/sign"
 	},
 	"elements": [
 		{
-			"from": [6, 1, 7],
-			"to": [10, 2, 8],
-			"faces": {
-				"east": {"uv": [0, 0, 1, 1], "texture": "#base", "tintindex": 0},
-				"south": {"uv": [0, 0, 4, 1], "texture": "#base", "tintindex": 0},
-				"west": {"uv": [0, 0, 1, 1], "texture": "#base", "tintindex": 0},
-				"up": {"uv": [0, 0, 1, 4], "rotation": 90, "texture": "#base", "tintindex": 0},
-				"down": {"uv": [0, 0, 1, 4], "rotation": 270, "texture": "#base", "tintindex": 0}
-			}
-		},
-		{
-			"from": [6, 6, 7],
-			"to": [10, 7, 8],
-			"faces": {
-				"east": {"uv": [0, 0, 1, 1], "texture": "#base", "tintindex": 0},
-				"south": {"uv": [0, 0, 4, 1], "texture": "#base", "tintindex": 0},
-				"west": {"uv": [0, 0, 1, 1], "texture": "#base", "tintindex": 0},
-				"up": {"uv": [0, 0, 1, 4], "rotation": 90, "texture": "#base", "tintindex": 0},
-				"down": {"uv": [0, 0, 1, 4], "rotation": 270, "texture": "#base", "tintindex": 0}
-			}
-		},
-		{
 			"from": [1, 0, 6],
 			"to": [15, 8, 7],
 			"faces": {
-				"north": {"uv": [0, 0, 14, 8], "texture": "#base"},
-				"east": {"uv": [0, 0, 1, 8], "texture": "#base", "tintindex": 0},
-				"south": {"uv": [0, 0, 14, 8], "texture": "#base", "tintindex": 0},
-				"west": {"uv": [0, 0, 1, 8], "texture": "#base", "tintindex": 0},
-				"up": {"uv": [0, 0, 1, 14], "rotation": 90, "texture": "#base", "tintindex": 0},
-				"down": {"uv": [0, 0, 1, 14], "rotation": 270, "texture": "#base", "cullface": "down", "tintindex": 0}
+				"north": {"uv": [1, 8, 15, 16], "texture": "#base", "tintindex": 0},
+				"east": {"uv": [9, 8, 10, 16], "texture": "#base", "tintindex": 0},
+				"south": {"uv": [1, 8, 15, 16], "texture": "#base", "tintindex": 0},
+				"west": {"uv": [6, 8, 7, 16], "texture": "#base", "tintindex": 0},
+				"up": {"uv": [1, 6, 15, 7], "texture": "#base", "tintindex": 0},
+				"down": {"uv": [1, 9, 15, 10], "texture": "#base", "cullface": "down", "tintindex": 0}
+			}
+		},
+		{
+			"name": "lower",
+			"from": [6, 1, 7],
+			"to": [10, 2, 8],
+			"faces": {
+				"east": {"uv": [8, 14, 9, 15], "texture": "#base", "tintindex": 0},
+				"south": {"uv": [6, 14, 10, 15], "texture": "#base", "tintindex": 0},
+				"west": {"uv": [7, 14, 8, 15], "texture": "#base", "tintindex": 0},
+				"up": {"uv": [6, 7, 10, 8], "texture": "#base", "tintindex": 0},
+				"down": {"uv": [6, 8, 10, 9], "texture": "#base", "tintindex": 0}
+			}
+		},
+		{
+			"name": "upper",
+			"from": [6, 6, 7],
+			"to": [10, 7, 8],
+			"faces": {
+				"east": {"uv": [8, 9, 9, 10], "texture": "#base", "tintindex": 0},
+				"south": {"uv": [6, 9, 10, 10], "texture": "#base", "tintindex": 0},
+				"west": {"uv": [7, 9, 8, 10], "texture": "#base", "tintindex": 0},
+				"up": {"uv": [6, 7, 10, 8], "texture": "#base", "tintindex": 0},
+				"down": {"uv": [6, 8, 10, 9], "texture": "#base", "tintindex": 0}
 			}
 		}
 	],
@@ -74,21 +75,18 @@
 	},
 	"groups": [
 		{
-			"name": "road_sign_square",
+			"name": "Sign",
+			"origin": [0, 0, 0],
+			"scope": 0,
+			"color": 0,
+			"children": [0]
+		},
+		{
+			"name": "VAxis",
 			"origin": [8, 8, 8],
 			"scope": 0,
 			"color": 0,
-			"children": [
-				0,
-				1,
-				{
-					"name": "Sign",
-					"origin": [0, 0, 0],
-					"scope": 0,
-					"color": 0,
-					"children": [2]
-				}
-			]
+			"children": [1, 2]
 		}
 	]
 }
