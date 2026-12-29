@@ -234,7 +234,15 @@
     
     "enum.trafficcraft.linkermode.link": "§aLink§r",
     "enum.trafficcraft.linkermode.unlink": "§cUnlink§r",
-    
+
+    "enum.trafficcraft.traffic_sign_category.circle": "Circular",
+    "enum.trafficcraft.traffic_sign_category.square": "Rectangular",
+    "enum.trafficcraft.traffic_sign_category.diamond": "Diamond",
+    "enum.trafficcraft.traffic_sign_category.triangle": "Triangular",
+    "enum.trafficcraft.traffic_sign_category.supplementary": "Supplementary",
+    "enum.trafficcraft.traffic_sign_category.misc": "Miscellaneous",
+    "gui.trafficcraft.traffic_sign_category.custom": "Custom",
+
     "gui.trafficcraft.townsignvariant": "Sides",
 
     "gui.trafficcraft.trafficlight.title": "Traffic Light Configuration",

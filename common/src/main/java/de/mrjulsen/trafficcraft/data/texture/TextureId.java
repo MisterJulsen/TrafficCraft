@@ -30,7 +30,7 @@ public sealed interface TextureId {
             return Optional.of(new Custom(tag.getUUID(NBT_CUSTOM)));
         }
         if (tag.contains(NBT_BUILT_IN)) {
-            return Optional.ofNullable(ResourceLocation.tryParse(tag.getString(NBT_BUILT_IN))).map(BuiltIn::new);
+            return Optional.ofNullable(ResourceLocation.tryParse(tag.getString(NBT_BUILT_IN))).map(x -> new BuiltIn(x));
         }
         return Optional.empty();
     }

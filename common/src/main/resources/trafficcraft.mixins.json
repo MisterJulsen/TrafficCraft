@@ -12,6 +12,7 @@
     "mixins": [
         "BlockGetterMixin",
         "LevelRendererAccessor",
+        "RegistryDataLoaderMixin",
         "ServerPlayerGameModeMixin"
     ],
     "injectors": {

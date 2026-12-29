@@ -1,15 +1,7 @@
 package de.mrjulsen.trafficcraft.registry;
 
 import de.mrjulsen.trafficcraft.TrafficCraft;
-import de.mrjulsen.trafficcraft.item.BrushItem;
-import de.mrjulsen.trafficcraft.item.ColorPaletteItem;
-import de.mrjulsen.trafficcraft.item.CreativePatternCatalogueItem;
-import de.mrjulsen.trafficcraft.item.HammerItem;
-import de.mrjulsen.trafficcraft.item.PatternCatalogueItem;
-import de.mrjulsen.trafficcraft.item.RoadConstructionTool;
-import de.mrjulsen.trafficcraft.item.StreetLampConfigCardItem;
-import de.mrjulsen.trafficcraft.item.TrafficLightLinkerItem;
-import de.mrjulsen.trafficcraft.item.WrenchItem;
+import de.mrjulsen.trafficcraft.item.*;
 import de.mrjulsen.trafficcraft.recipe.DamageableItemRecipe;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
@@ -41,6 +33,7 @@ public class ModItems {
     public static final RegistrySupplier<Item> COLOR_PALETTE = ITEMS.register("color_palette", () -> new ColorPaletteItem(((InjectedItemPropertiesExtension)new Item.Properties()).arch$tab(ModCreativeModeTab.MOD_TAB)));
     public static final RegistrySupplier<Item> PATTERN_CATALOGUE = ITEMS.register("pattern_catalogue", () -> new PatternCatalogueItem(((InjectedItemPropertiesExtension)new Item.Properties()).arch$tab(ModCreativeModeTab.MOD_TAB)));
     public static final RegistrySupplier<Item> CREATIVE_PATTERN_CATALOGUE = ITEMS.register("creative_pattern_catalogue", () -> new CreativePatternCatalogueItem(((InjectedItemPropertiesExtension)new Item.Properties()).arch$tab(ModCreativeModeTab.MOD_TAB)));
+    public static final RegistrySupplier<Item> EMPTY_PATTERN = ITEMS.register("empty_pattern", () -> new PatternCatalogItem(((InjectedItemPropertiesExtension)new Item.Properties()).arch$tab(ModCreativeModeTab.MOD_TAB)));
 
 
     public static final DeferredRegister<RecipeSerializer<?>> RECIPES = DeferredRegister.create(TrafficCraft.MOD_ID, Registries.RECIPE_SERIALIZER);

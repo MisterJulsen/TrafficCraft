@@ -1,0 +1,58 @@
+{
+    "dragonlib-gui": {
+        "texture_size": [ 512, 256 ],
+        "sprites": {
+            "background": {
+                "type": "stretch",
+                "uv": [ 0, 0 ],
+                "size": [ 283, 208 ]
+            },
+            "bookmark_right": {
+                "type": "stretch",
+                "uv": [ 283, 0 ],
+                "size": [ 46, 29 ]
+            },
+            "bookmark_right_selected": {
+                "type": "stretch",
+                "uv": [ 283, 29 ],
+                "size": [ 46, 29 ]
+            },
+            "bookmark_left": {
+                "type": "stretch",
+                "uv": [ 283, 58 ],
+                "size": [ 46, 29 ]
+            },
+            "bookmark_left_selected": {
+                "type": "stretch",
+                "uv": [ 283, 87 ],
+                "size": [ 46, 29 ]
+            },
+            "slot": {
+                "type": "stretch",
+                "uv": [ 283, 116 ],
+                "size": [ 18, 18 ]
+            },
+            "textbox_selected": {
+                "type": "nine_slice",
+                "uv": [ 283, 134 ],
+                "size": [ 8, 14 ],
+                "border": [ 3, 3, 3, 3 ]
+            },
+            "textbox": {
+                "type": "stretch",
+                "uv": [ 0, 208 ],
+                "size": [ 100, 1 ]
+            },
+            "preview": {
+                "type": "stretch",
+                "uv": [ 329, 0 ],
+                "size": [ 80, 80 ]
+            },
+            "search": {
+                "type": "stretch",
+                "uv": [ 283, 148 ],
+                "size": [ 12, 12 ]
+            }
+        }
+    }
+}

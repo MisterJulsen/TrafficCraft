@@ -92,8 +92,8 @@ public class TrafficSignPatternSelectionScreen extends DLWindow {
 
     private final ItemStack stack;
     private final boolean creative;
-
     private final TextureCache.Scope textures = new TextureCache.Scope();
+
 
     public TrafficSignPatternSelectionScreen(DLWindowManager manager, ItemStack stack) {
         super(manager);

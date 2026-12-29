@@ -8,13 +8,17 @@ import de.mrjulsen.trafficcraft.TrafficCraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ExtraCodecs;
 
 import java.nio.ByteBuffer;
 import java.util.Optional;
 
 
-public record TextureAsset<M>(TextureType<M> type, M meta, Source source) {
+public record TextureAsset<M>(TextureType<M> type, M meta, Source source, Optional<Component> packName) {
+
+    public static final String PACK_FIELD = "pack";
 
     public CompoundTag toNbt() {
         Tag tag = type.getCodec().encodeStart(NbtOps.INSTANCE, this).getOrThrow(false, e -> TrafficCraft.LOGGER.error("Failed to encode texture asset: {}", e));
@@ -28,8 +32,9 @@ public record TextureAsset<M>(TextureType<M> type, M meta, Source source) {
     static <M> Codec<TextureAsset<M>> codec(TextureType<M> type, MapCodec<M> metaCodec) {
         return RecordCodecBuilder.create(instance -> instance.group(
                 metaCodec.forGetter(TextureAsset::meta),
-                Source.CODEC.forGetter(TextureAsset::source)
-        ).apply(instance, (meta, source) -> new TextureAsset<>(type, meta, source)));
+                Source.CODEC.forGetter(TextureAsset::source),
+                ExtraCodecs.COMPONENT.optionalFieldOf(PACK_FIELD).forGetter(TextureAsset::packName)
+        ).apply(instance, (meta, source, pack) -> new TextureAsset<>(type, meta, source, pack)));
     }
 
 
